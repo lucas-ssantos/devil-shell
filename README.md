@@ -37,8 +37,9 @@ para usar o formato **barra** fixa, colada na borda (ajuste em "Formato da Draco
 - **Modo Draco** (`Mod+Ctrl+Return`, `qs ipc call mode toggle`, ou a janela de configurações):
   barra no topo por monitor, em dois formatos (ajuste em **"Formato da Draco Bar"**):
   - **Ilha** (padrão, `dracoStyle: "island"`): cápsula no topo-centro flutuando com só o relógio.
-    Clique na cápsula expande/recolhe no lugar e revela a barra inteira; clicar fora de um popup
-    aberto também fecha tudo e recolhe. A largura mínima e a folga do topo ficam em
+    Clique na cápsula expande/recolhe no lugar e revela a barra inteira; clicar fora da barra
+    também recolhe (fechando popups abertos), e **ESC** fecha o popup aberto ou, sem popup,
+    recolhe a ilha. A largura mínima e a folga do topo ficam em
     `dracoIslandW`/`dracoIslandMarginTop`, e a animação em `dracoIslandAnim`.
   - **Barra** (`dracoStyle: "bar"`): barra fixa, colada no topo (ou com `dracoMarginTop`), com todos
     os widgets à vista.

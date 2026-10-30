@@ -222,8 +222,12 @@ shell / Barra Draco" da SettingsWindow também troca.
   pílula (`height/2`) recolhida / `dracoRadius` aberta, animados por `dracoIslandAnim`. No formato
   ilha a barra flutua `dracoIslandMarginTop` (8) do topo, inclusive aberta; no formato barra vale
   `dracoMarginTop` (0 = colada; > 0 arredonda também em cima). Clique no fundo recolhida expande e
-  aberta recolhe; clique fora de popup aberto fecha tudo e recolhe; trocar de formato ou sair/entrar
-  no draco sempre volta a recolher. O resto do conteúdo e dos popups é idêntico nos dois formatos.
+  aberta recolhe; com a ilha aberta, clicar FORA da barra também recolhe (a surface cresce até a
+  tela toda, `captureOutside`, p/ capturar o clique) e ESC faz o mesmo — o teclado fica em
+  `WlrKeyboardFocus.OnDemand` no modo ilha (o clique que abre entrega o foco) e, ao recolher, um
+  pulso em `None` solta o teclado de volta pro app. Com popup aberto, o primeiro ESC/clique fora
+  fecha o popup (o clique fora também recolhe a ilha). Trocar de formato ou sair/entrar no draco
+  sempre volta a recolher. O resto do conteúdo e dos popups é idêntico nos dois formatos.
   Widgets "chapados" ([DracoCapsule.qml](capsules/draco/DracoCapsule.qml) só ganha
   fundo no hover/popup aberto) dentro de três chips (`dracoCapsuleBg` @ `dracoChipOpacity`,
   `component Chip` inline na DracoBar). Três blocos: esquerda (lançador, relógio →
@@ -240,10 +244,10 @@ shell / Barra Draco" da SettingsWindow também troca.
   abaixo da barra com `dracoPopupGap`, 4 cantos `dracoRadius`, borda, fundo `dracoBg`) e
   `TrayMenu/AudioDevices` ganharam `below: true` (abrem ABAIXO do ponto em vez de acima). O anchor
   fica alguns px fora da surface da barra (o gap) e o niri posiciona normalmente.
-  Com popup aberto a DracoBar cresce a surface até a tela inteira (`implicitHeight`/`mask`), pega o
-  teclado (`WlrLayershell.keyboardFocus: Exclusive`) e fecha todos por um MouseArea de fundo (clique
-  fora) ou pelo item focado no ESC — o niri não dispensa sozinho xdg_popup de layer-shell, então o
-  `grabFocus` dos PopupWindow não basta.
+  Com popup aberto ou ilha expandida a DracoBar cresce a surface até a tela inteira
+  (`implicitHeight`/`mask`) e fecha todos por um MouseArea de fundo (clique fora) ou pelo item
+  focado no ESC — o niri não dispensa sozinho xdg_popup de layer-shell, então o `grabFocus` dos
+  PopupWindow não basta. Com popup o teclado fica `Exclusive`; na ilha aberta, `OnDemand`.
 - **Popup do YouTube Music (`YouTubeMusicPopup`):** aberto pelo clique na onda do CAVA, controla a aba do
   YTM no **Zen Browser Flatpak**. Há duas camadas:
   1. **Ponte local (preferida):** [YtmBridgeService.qml](services/YtmBridgeService.qml) sobe

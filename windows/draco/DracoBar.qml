@@ -51,11 +51,35 @@ PanelWindow {
     // transbordando a cápsula durante a expansão)
     readonly property bool contentReveal: !islandCollapsed
         && (!islandMode || panel.width >= panel.fullW * 0.85)
+    // enquanto a ilha está aberta (ou há popup), a surface cobre a tela inteira p/ capturar
+    // o clique FORA da barra; fechada, volta a ser só a barra (o resto é click-through)
+    readonly property bool captureOutside: bar.popupOpen || bar.islandExpanded
+
+    // O teclado fica em OnDemand no modo ilha: o clique que abre a ilha já entrega o foco
+    // (é o que permite o ESC). Ao recolher, damos um pulso em None p/ soltar o teclado de
+    // volta pro app focado; depois rearmamos o OnDemand para o próximo clique.
+    property bool islandKeyboardReleasing: false
+    Timer {
+        id: islandKeyboardReleaseTimer
+        interval: 80
+        onTriggered: bar.islandKeyboardReleasing = false
+    }
+    function releaseIslandKeyboard() {
+        if (!islandMode) return
+        islandKeyboardReleasing = true
+        islandKeyboardReleaseTimer.restart()
+    }
 
     function setIslandExpanded(v) {
         if (!islandMode) { islandExpanded = false; return }
         if (islandExpanded === v) return
-        if (!v) closePopups()
+        if (v) {
+            islandKeyboardReleaseTimer.stop()
+            islandKeyboardReleasing = false
+        } else {
+            closePopups()
+            releaseIslandKeyboard()
+        }
         islandExpanded = v
     }
     function toggleIsland() { setIslandExpanded(!islandExpanded) }
@@ -66,8 +90,12 @@ PanelWindow {
     // visibilidade gerida pela TRANSIÇÃO de modo (ver abaixo)
     visible: false
     WlrLayershell.layer: WlrLayer.Top
-    // pega o teclado SÓ enquanto há popup aberto (p/ o ESC fechar); fora disso não rouba
-    WlrLayershell.keyboardFocus: bar.popupOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    // Popup aberto = Exclusive (o ESC e o teclado do popup precisam dele). Modo ilha =
+    // OnDemand: só recebe teclado depois de um clique na própria barra (o clique que
+    // expande), então o ESC recolhe sem prender o teclado dos apps no uso normal.
+    WlrLayershell.keyboardFocus: bar.popupOpen ? WlrKeyboardFocus.Exclusive
+        : (bar.shown && bar.islandMode && !bar.islandKeyboardReleasing ? WlrKeyboardFocus.OnDemand
+                                                                     : WlrKeyboardFocus.None)
     color: "transparent"
     // a surface vai de ponta a ponta no topo: a barra (fração da largura) fica centralizada
     // dentro dela e a sombra cabe nas laterais/embaixo. Começa na BORDA da tela (sem margem)
@@ -76,9 +104,10 @@ PanelWindow {
     // faixa extra p/ a sombra (embaixo): desfoque + deslocamento
     readonly property real shadowPad: Config.dracoShadowBlur > 0 ? Config.dracoShadowBlur + Config.dracoShadowOffsetY + 2 : 0
     readonly property real barSurfaceH: bar.topInset + Config.dracoBarH + shadowPad
-    // com um popup aberto a surface cresce até a tela inteira p/ capturar o clique FORA
-    // (o niri não fecha sozinho xdg_popup de uma layer-shell); fechado, volta a ser só a barra
-    implicitHeight: bar.popupOpen && bar.screen ? bar.screen.height : bar.barSurfaceH
+    // com popup aberto OU ilha expandida a surface cresce até a tela inteira p/ capturar o
+    // clique FORA (o niri não fecha sozinho xdg_popup de uma layer-shell); fechado, volta a
+    // ser só a barra
+    implicitHeight: bar.captureOutside && bar.screen ? bar.screen.height : bar.barSurfaceH
     // reserva folga do topo + barra + folga extra enquanto a barra está em cena (shown); a zona
     // cai junto com o deslizar de saída → as janelas do niri voltam a subir. Escondida → nada.
     // A faixa da sombra NÃO é reservada: ela cai sobre o gap/janelas, como uma sombra de verdade.
@@ -88,10 +117,10 @@ PanelWindow {
     // Com popup aberto, a surface inteira vira catcher (clique fora fecha — ver o
     // MouseArea de fundo logo abaixo do `panel`).
     mask: Region {
-        x: bar.popupOpen ? 0 : Math.round(panel.x)
-        y: bar.popupOpen ? 0 : Math.round(panel.y)
-        width: bar.popupOpen ? bar.width : Math.round(panel.width)
-        height: bar.popupOpen ? bar.height : Math.round(panel.height)
+        x: bar.captureOutside ? 0 : Math.round(panel.x)
+        y: bar.captureOutside ? 0 : Math.round(panel.y)
+        width: bar.captureOutside ? bar.width : Math.round(panel.width)
+        height: bar.captureOutside ? bar.height : Math.round(panel.height)
     }
 
     // ── Transição de modo (Config.isDraco) ──
@@ -269,26 +298,30 @@ PanelWindow {
     AudioDevices  { id: audioDevices;  ctx: bar; below: true }
     TranslatePopup { id: translatePopup; ctx: bar; below: true }
 
-    // ── Fechar popups por clique FORA / ESC ──
+    // ── Fechar por clique FORA / ESC ──
     // Os PopupWindow usam `grabFocus`, mas o niri não trata esse grab em popups de uma
-    // layer-shell: nem o clique fora fecha nem o teclado chega neles. Com um popup
-    // aberto a surface da barra cobre a tela (ver `implicitHeight`/`mask`) e este
-    // MouseArea de fundo captura o clique fora — fica atrás do `panel`, então clique
-    // nos widgets continua chegando neles normalmente.
+    // layer-shell: nem o clique fora fecha nem o teclado chega neles. Com popup aberto ou
+    // ilha expandida a surface da barra cobre a tela (ver `implicitHeight`/`mask`) e este
+    // MouseArea de fundo captura o clique fora — fica atrás do `panel`, então clique nos
+    // widgets continua chegando neles normalmente.
     MouseArea {
         anchors.fill: parent
         z: -1
-        enabled: bar.popupOpen
+        enabled: bar.captureOutside
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: bar.closePopups()
+        onClicked: {
+            if (bar.popupOpen) bar.closePopups()
+            if (bar.islandExpanded) bar.setIslandExpanded(false)   // clique fora = recolhe
+        }
     }
-    // ESC fecha todos: a keyboardFocus da janela só fica Exclusive com popup aberto
+    // ESC fecha os popups; sem popup aberto, recolhe a ilha. O foco de teclado OnDemand é
+    // entregue pelo clique que abriu a ilha (ver `WlrLayershell.keyboardFocus`).
     Item {
         anchors.fill: parent
-        focus: bar.popupOpen
+        focus: bar.popupOpen || bar.islandExpanded
         Keys.onEscapePressed: {
             if (bar.popupOpen) bar.closePopups()
-            else if (bar.islandMode) bar.setIslandExpanded(false)
+            else if (bar.islandExpanded) bar.setIslandExpanded(false)
         }
     }
 
