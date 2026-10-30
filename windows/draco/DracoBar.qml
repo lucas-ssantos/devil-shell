@@ -52,8 +52,21 @@ PanelWindow {
     readonly property bool contentReveal: !islandCollapsed
         && (!islandMode || panel.width >= panel.fullW * 0.85)
     // enquanto a ilha está aberta (ou há popup), a surface cobre a tela inteira p/ capturar
-    // o clique FORA da barra; fechada, volta a ser só a barra (o resto é click-through)
-    readonly property bool captureOutside: bar.popupOpen || bar.islandExpanded
+    // o clique FORA da barra. Só depois que a expansão termina: durante a animação a surface
+    // fica do tamanho da barra (surface de tela cheia por frame pesa no compositor).
+    readonly property bool captureOutside: bar.popupOpen || (bar.islandExpanded && bar.islandSettled)
+    // true durante a animação de largura: esconde a sombra (Canvas) e deixa só o corpo em
+    // Rectangle, que redimensiona barato. Ao terminar, a sombra volta com o tamanho certo.
+    property bool islandAnimating: false
+    property bool islandSettled: false
+    Timer {
+        id: islandSettleTimer
+        interval: Config.dracoIslandAnim + 40
+        onTriggered: {
+            bar.islandAnimating = false
+            bar.islandSettled = bar.islandExpanded
+        }
+    }
 
     // O teclado fica em OnDemand no modo ilha: o clique que abre a ilha já entrega o foco
     // (é o que permite o ESC). Ao recolher, damos um pulso em None p/ soltar o teclado de
@@ -83,8 +96,22 @@ PanelWindow {
         islandExpanded = v
     }
     function toggleIsland() { setIslandExpanded(!islandExpanded) }
+    // qualquer troca de largura (expandir/recolher ou trocar o formato) passa pelo estado
+    // "animando": corpo em Rectangle, sem sombra; a sombra e a captura de clique fora só
+    // entram quando a animação termina.
+    onIslandExpandedChanged: {
+        if (!bar.shown || !Config.isDraco) return
+        bar.islandAnimating = true
+        bar.islandSettled = false
+        islandSettleTimer.restart()
+    }
     // trocou barra ↔ ilha: recolhe (o binding de width anima até o novo tamanho)
-    onIslandModeChanged: setIslandExpanded(false)
+    onIslandModeChanged: {
+        bar.setIslandExpanded(false)
+        if (!bar.shown || !Config.isDraco) return
+        bar.islandAnimating = true
+        islandSettleTimer.restart()
+    }
 
     screen: modelData
     // visibilidade gerida pela TRANSIÇÃO de modo (ver abaixo)
@@ -354,23 +381,26 @@ PanelWindow {
         height: Config.dracoBarH
         // cápsula recolhida = cantos totalmente arredondados (pílula); aberta = raio da barra
         property real cornerRadius: bar.islandCollapsed ? height / 2 : Config.dracoRadius
+        // raios do corpo (Rectangle): acompanham a animação de cornerRadius
+        readonly property real bodyTopRadius: bar.islandCollapsed ? cornerRadius
+            : (bar.topInset > 0 ? Config.dracoRadius : 0)
+        readonly property real bodyBottomRadius: bar.islandCollapsed ? cornerRadius : Config.dracoRadius
         // desliza da borda superior da tela: escondida, fica inteira (sombra incluída) acima da surface
         y: bar.shown ? bar.topInset : -(Config.dracoBarH + bar.shadowPad + 2)
         Behavior on width { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
         Behavior on cornerRadius { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
         Behavior on y { NumberAnimation { duration: Config.dracoSlideMs; easing.type: bar.entering ? Easing.OutCubic : Easing.InCubic } }
 
-        // fundo + sombra. O Canvas é maior que a barra (margens negativas) p/ a sombra caber; a
-        // sombra é pintada como halo da forma e depois a PRÓPRIA forma é recortada
-        // (destination-out) — senão ela escureceria o fundo translúcido por baixo. Cantos de
-        // baixo arredondados; os de cima só se houver folga do topo (barra "solta").
+        // Sombra. O Canvas é maior que a barra (margens negativas) p/ o halo caber; a forma
+        // opaca é recortada (destination-out) p/ a sombra não escurecer o fundo translúcido.
+        // Fica ESCONDIDO durante a animação de largura: repintar o Canvas (shadowBlur) a cada
+        // frame era o que travava a expansão; o corpo em Rectangle abaixo cobre esse período.
         Canvas {
             id: bgCanvas
             anchors.fill: parent
             anchors.margins: -bar.shadowPad
             antialiasing: true
-            property color bg: Config.dracoBg
-            property real  bgA: Config.dracoBgOpacity
+            visible: !bar.islandAnimating
             property color sh: Config.dracoShadow
             property real  shA: Config.dracoShadowOpacity
             property real  blur: Config.dracoShadowBlur
@@ -381,24 +411,19 @@ PanelWindow {
             property bool popupLeft: bar.popupTouchesEdge("left")
             property bool popupRight: bar.popupTouchesEdge("right")
             property bool popupOpen: bar.popupOpen
-            property color edge: Config.dracoBorder
-            property real  edgeW: Config.dracoBorderW
-            onBgChanged: requestPaint()
-            onBgAChanged: requestPaint()
-            onShChanged: requestPaint()
-            onShAChanged: requestPaint()
-            onBlurChanged: requestPaint()
-            onOffYChanged: requestPaint()
-            onRadChanged: requestPaint()
-            onTopRadChanged: requestPaint()
-            onPopupLeftChanged: requestPaint()
-            onPopupRightChanged: requestPaint()
-            onPopupOpenChanged: requestPaint()
-            onEdgeChanged: requestPaint()
-            onEdgeWChanged: requestPaint()
-            onWidthChanged: requestPaint()
-            onHeightChanged: requestPaint()
-            Component.onCompleted: requestPaint()
+            onShChanged: if (visible) requestPaint()
+            onShAChanged: if (visible) requestPaint()
+            onBlurChanged: if (visible) requestPaint()
+            onOffYChanged: if (visible) requestPaint()
+            onRadChanged: if (visible) requestPaint()
+            onTopRadChanged: if (visible) requestPaint()
+            onPopupLeftChanged: if (visible) requestPaint()
+            onPopupRightChanged: if (visible) requestPaint()
+            onPopupOpenChanged: if (visible) requestPaint()
+            onWidthChanged: if (visible) requestPaint()
+            onHeightChanged: if (visible) requestPaint()
+            onVisibleChanged: if (visible) requestPaint()
+            Component.onCompleted: if (visible) requestPaint()
 
             // caminho da barra: cantos superiores `rt` e inferiores independentes
             function shape(g, x, y, w, h, rt, rbL, rbR) {
@@ -422,36 +447,38 @@ PanelWindow {
                 const p = bar.shadowPad
                 const x = p, y = p, w = width - 2 * p, h = height - 2 * p
                 if (w <= 0 || h <= 0) return
+                if (popupOpen || blur <= 0 || shA <= 0) return
                 const rbL = popupLeft ? 0 : Math.max(0, Math.min(rad, w / 2, h / 2))
                 const rbR = popupRight ? 0 : Math.max(0, Math.min(rad, w / 2, h / 2))
                 const rt = Math.max(0, Math.min(topRad, w / 2, h / 2))
-                // 1) sombra: forma opaca com shadow; depois a forma é recortada -> sobra só o halo
-                if (!popupOpen && blur > 0 && shA > 0) {
-                    g.save()
-                    g.shadowColor = Qt.rgba(sh.r, sh.g, sh.b, shA)
-                    g.shadowBlur = blur
-                    g.shadowOffsetY = offY
-                    g.fillStyle = "#000000"   // qualquer cor opaca: só a sombra sobrevive ao recorte
-                    shape(g, x, y, w, h, rt, rbL, rbR)
-                    g.fill()
-                    g.restore()
-                    g.globalCompositeOperation = "destination-out"
-                    shape(g, x, y, w, h, rt, rbL, rbR)
-                    g.fill()
-                    g.globalCompositeOperation = "source-over"
-                }
-                // 2) corpo translúcido
-                g.fillStyle = Qt.rgba(bg.r, bg.g, bg.b, bgA)
+                // sombra: forma opaca com shadow; depois a forma é recortada -> sobra só o halo
+                g.save()
+                g.shadowColor = Qt.rgba(sh.r, sh.g, sh.b, shA)
+                g.shadowBlur = blur
+                g.shadowOffsetY = offY
+                g.fillStyle = "#000000"   // qualquer cor opaca: só a sombra sobrevive ao recorte
                 shape(g, x, y, w, h, rt, rbL, rbR)
                 g.fill()
-                // 3) borda opcional (dentro da forma)
-                if (edgeW > 0) {
-                    g.strokeStyle = edge
-                    g.lineWidth = edgeW
-                    shape(g, x + edgeW / 2, y + edgeW / 2, w - edgeW, h - edgeW, rt, rbL, rbR)
-                    g.stroke()
-                }
+                g.restore()
+                g.globalCompositeOperation = "destination-out"
+                shape(g, x, y, w, h, rt, rbL, rbR)
+                g.fill()
+                g.globalCompositeOperation = "source-over"
             }
+        }
+
+        // Corpo (fundo translúcido + borda). Rectangle com raio por canto: redimensionar
+        // durante a animação é barato (o Canvas da sombra fica desligado até o fim).
+        Rectangle {
+            id: bodyRect
+            anchors.fill: parent
+            topLeftRadius: panel.bodyTopRadius
+            topRightRadius: panel.bodyTopRadius
+            bottomLeftRadius: bar.popupTouchesEdge("left") ? 0 : panel.bodyBottomRadius
+            bottomRightRadius: bar.popupTouchesEdge("right") ? 0 : panel.bodyBottomRadius
+            color: Qt.rgba(Config.dracoBg.r, Config.dracoBg.g, Config.dracoBg.b, Config.dracoBgOpacity)
+            border.width: Config.dracoBorderW
+            border.color: Config.dracoBorder
         }
 
         // realce discreto da cápsula recolhida (feedback de hover)

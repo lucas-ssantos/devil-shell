@@ -222,10 +222,13 @@ shell / Barra Draco" da SettingsWindow também troca.
   pílula (`height/2`) recolhida / `dracoRadius` aberta, animados por `dracoIslandAnim`. No formato
   ilha a barra flutua `dracoIslandMarginTop` (8) do topo, inclusive aberta; no formato barra vale
   `dracoMarginTop` (0 = colada; > 0 arredonda também em cima). Clique no fundo recolhida expande e
-  aberta recolhe; com a ilha aberta, clicar FORA da barra também recolhe (a surface cresce até a
-  tela toda, `captureOutside`, p/ capturar o clique) e ESC faz o mesmo — o teclado fica em
-  `WlrKeyboardFocus.OnDemand` no modo ilha (o clique que abre entrega o foco) e, ao recolher, um
-  pulso em `None` solta o teclado de volta pro app. Com popup aberto, o primeiro ESC/clique fora
+  aberta recolhe; com a ilha aberta, clicar FORA da barra também recolhe — a surface só cresce até
+  a tela toda (`captureOutside`) DEPOIS que a expansão termina (`islandSettled`), p/ não compositar
+  uma surface de tela cheia durante a animação — e ESC faz o mesmo. Durante a animação o fundo é um
+  `Rectangle` (raios por canto) e o Canvas da sombra fica oculto (`islandAnimating`): repintar o
+  `shadowBlur` a cada frame era o que travava a expansão; a sombra volta no tamanho final. O teclado
+  fica em `WlrKeyboardFocus.OnDemand` no modo ilha (o clique que abre entrega o foco) e, ao recolher,
+  um pulso em `None` solta o teclado de volta pro app. Com popup aberto, o primeiro ESC/clique fora
   fecha o popup (o clique fora também recolhe a ilha). Trocar de formato ou sair/entrar no draco
   sempre volta a recolher. O resto do conteúdo e dos popups é idêntico nos dois formatos.
   Widgets "chapados" ([DracoCapsule.qml](capsules/draco/DracoCapsule.qml) só ganha
