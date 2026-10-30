@@ -7,3 +7,5 @@ settings.default.json
 launcher-usage.json
 # backups criados pelo botão "Tornar padrão" das configurações
 settings.default.json.bak-*
+
+TODO.md
