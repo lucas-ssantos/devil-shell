@@ -266,9 +266,16 @@ Singleton {
     // são "chapados" (sem pílula própria) dentro de três chips discretos (esquerda / centro /
     // direita). Reserva espaço (exclusive zone) p/ as janelas do niri ficarem abaixo — o niri
     // ainda soma os `gaps` dele entre a barra e a janela; dracoGap é folga EXTRA além disso.
+    // Formato: "bar" = barra fixa; "island" = cápsula pequena no topo-centro com só o relógio
+    // que, ao ser clicada, expande no lugar e mostra a barra inteira (ver DracoBar).
+    readonly property string dracoStyle: Settings.get("dracoStyle", "island")
+    readonly property bool   dracoIsland: dracoStyle === "island"
     readonly property real   dracoBarH: Settings.get("dracoBarH", 30)              // altura da barra
     readonly property real   dracoWidthFrac: Settings.get("dracoWidthFrac", 0.8)   // fração da largura da tela (centralizada)
     readonly property real   dracoMarginTop: Settings.get("dracoMarginTop", 0)     // folga do topo (0 = colada; > 0 arredonda também em cima)
+    // modo ilha: a cápsula recolhida (e a barra expandida) flutua essa distância do topo
+    readonly property real   dracoIslandMarginTop: Settings.get("dracoIslandMarginTop", 8)
+    readonly property real   dracoIslandW: Settings.get("dracoIslandW", 92)        // largura mínima da cápsula recolhida (o relógio pode pedir mais)
     readonly property real   dracoGap: Settings.get("dracoGap", 0)                 // folga extra barra → janelas (além dos gaps do niri)
     readonly property real   dracoRadius: Settings.get("dracoRadius", 10)          // cantos (de baixo) da barra e dos popups flutuantes; no draco, também de TODAS as janelas (shell: windowRadius; niri: dracoRoundNiri)
     readonly property bool   dracoRoundNiri: Settings.get("dracoRoundNiri", true)  // no draco, arredonda também as janelas do NIRI: window-rule `geometry-corner-radius <dracoRadius>` + `clip-to-geometry` no theme.kdl (ThemeExport.niriContent/exportNiri)
@@ -289,6 +296,7 @@ Singleton {
     readonly property real   dracoYtmPopupH: Settings.get("dracoYtmPopupH", Settings.get("dracoHarvPopupH", 200))
     readonly property string dracoClockFormat: Settings.get("dracoClockFormat", "HH:mm")
     readonly property int    dracoAnim: Settings.get("dracoAnim", 160)             // hover/troca de estado (ms)
+    readonly property int    dracoIslandAnim: Settings.get("dracoIslandAnim", 260) // ilha: expandir/recolher (ms)
     readonly property real   dracoBgOpacity: Settings.get("dracoBgOpacity", 0.85)  // opacidade do fundo da barra (0–1)
     readonly property real   dracoShadowBlur: Settings.get("dracoShadowBlur", 18)  // desfoque da sombra (px; 0 = sem sombra)
     readonly property real   dracoShadowOffsetY: Settings.get("dracoShadowOffsetY", 6) // deslocamento vertical da sombra (px)

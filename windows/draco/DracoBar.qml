@@ -11,10 +11,16 @@ import "root:/services"         // AudioService, CaptureService, IdleService, La
 import "root:/"                 // Config (raiz)
 
 // Barra do modo DRACO (uma por monitor): substitui bola/cristais/cápsulas por uma barra
-// COLADA no topo, estilo Noctalia — ocupa uma fração da largura da tela (centralizada),
-// cantos arredondados só embaixo, fundo translúcido e uma SOMBRA difusa por trás — e
-// reserva espaço (exclusive zone) p/ as janelas do niri ficarem abaixo dela; o niri ainda
-// soma os `gaps` dele entre a barra e a janela (Config.dracoGap é folga EXTRA).
+// no topo, estilo Noctalia — ocupa uma fração da largura da tela (centralizada), fundo
+// translúcido e uma SOMBRA difusa por trás — e reserva espaço (exclusive zone) p/ as
+// janelas do niri ficarem abaixo dela; o niri ainda soma os `gaps` dele entre a barra e a
+// janela (Config.dracoGap é folga EXTRA).
+//
+// Dois FORMATOS (Config.dracoStyle):
+//   "bar"    = barra fixa, colada no topo (dracoMarginTop), com todos os widgets à vista.
+//   "island" = cápsula pequena no topo-centro, flutuando (dracoIslandMarginTop), com SÓ o
+//              relógio. Clicar na cápsula (ou no fundo da barra já aberta) expande/recolhe
+//              no lugar: a largura cresce até a barra inteira e os chips aparecem.
 // Os widgets são "chapados" (sem pílula própria) dentro de três chips discretos:
 //   Esquerda: lançador · relógio (popup do calendário) · recursos RAM/CPU (popup do
 //             sistema) · temperatura da CPU (popup de temperaturas)
@@ -33,6 +39,29 @@ PanelWindow {
     property var levels: []     // níveis do CavaService (mini-visualizador nos vãos da barra)
     property int menuCount: 0   // nº de cristais do modo devil (p/ esperar o afundar deles antes de entrar)
 
+    // ── Formato ILHA (Config.dracoIsland) ──
+    // Recolhida = só a cápsula com o relógio; expandida = a barra inteira. O estado não
+    // persiste: entrar no draco (ou trocar o formato) sempre começa recolhido.
+    readonly property bool islandMode: Config.dracoIsland
+    property bool islandExpanded: false
+    readonly property bool islandCollapsed: islandMode && !islandExpanded
+    // no modo ilha a barra flutua; no modo barra continua valendo dracoMarginTop
+    readonly property real topInset: islandMode ? Config.dracoIslandMarginTop : Config.dracoMarginTop
+    // os chips só aparecem quando a barra já cresceu quase toda (evita conteúdo
+    // transbordando a cápsula durante a expansão)
+    readonly property bool contentReveal: !islandCollapsed
+        && (!islandMode || panel.width >= panel.fullW * 0.85)
+
+    function setIslandExpanded(v) {
+        if (!islandMode) { islandExpanded = false; return }
+        if (islandExpanded === v) return
+        if (!v) closePopups()
+        islandExpanded = v
+    }
+    function toggleIsland() { setIslandExpanded(!islandExpanded) }
+    // trocou barra ↔ ilha: recolhe (o binding de width anima até o novo tamanho)
+    onIslandModeChanged: setIslandExpanded(false)
+
     screen: modelData
     // visibilidade gerida pela TRANSIÇÃO de modo (ver abaixo)
     visible: false
@@ -46,7 +75,7 @@ PanelWindow {
     anchors { top: true; left: true; right: true }
     // faixa extra p/ a sombra (embaixo): desfoque + deslocamento
     readonly property real shadowPad: Config.dracoShadowBlur > 0 ? Config.dracoShadowBlur + Config.dracoShadowOffsetY + 2 : 0
-    readonly property real barSurfaceH: Config.dracoMarginTop + Config.dracoBarH + shadowPad
+    readonly property real barSurfaceH: bar.topInset + Config.dracoBarH + shadowPad
     // com um popup aberto a surface cresce até a tela inteira p/ capturar o clique FORA
     // (o niri não fecha sozinho xdg_popup de uma layer-shell); fechado, volta a ser só a barra
     implicitHeight: bar.popupOpen && bar.screen ? bar.screen.height : bar.barSurfaceH
@@ -54,7 +83,7 @@ PanelWindow {
     // cai junto com o deslizar de saída → as janelas do niri voltam a subir. Escondida → nada.
     // A faixa da sombra NÃO é reservada: ela cai sobre o gap/janelas, como uma sombra de verdade.
     exclusionMode: ExclusionMode.Normal
-    exclusiveZone: shown ? Math.round(Config.dracoMarginTop + Config.dracoBarH + Config.dracoGap) : 0
+    exclusiveZone: shown ? Math.round(bar.topInset + Config.dracoBarH + Config.dracoGap) : 0
     // só a barra recebe input; as laterais e a faixa da sombra são click-through.
     // Com popup aberto, a surface inteira vira catcher (clique fora fecha — ver o
     // MouseArea de fundo logo abaixo do `panel`).
@@ -83,11 +112,13 @@ PanelWindow {
         function onIsDracoChanged() {
             if (Config.isDraco) {
                 leaveTimer.stop()
+                bar.setIslandExpanded(false)   // sempre entra recolhida no modo ilha
                 if (bar.visible && bar.backingWindowVisible) enterStartTimer.restart()   // ainda mapeada (toggle rápido)
                 else enterTimer.restart()
             } else {
                 enterTimer.stop(); enterStartTimer.stop()
                 bar.closePopups(); trayMenu.visible = false; audioDevices.visible = false
+                bar.islandExpanded = false
                 bar.entering = false; bar.shown = false
                 leaveTimer.restart()
             }
@@ -255,28 +286,45 @@ PanelWindow {
     Item {
         anchors.fill: parent
         focus: bar.popupOpen
-        Keys.onEscapePressed: bar.closePopups()
+        Keys.onEscapePressed: {
+            if (bar.popupOpen) bar.closePopups()
+            else if (bar.islandMode) bar.setIslandExpanded(false)
+        }
     }
 
     // chip: fundo discreto de um GRUPO de widgets (esquerda / centro / direita); os filhos
     // declarados dentro dele caem na Row interna
     component Chip: Rectangle {
         default property alias content: chipRow.data
+        property bool revealed: true   // modo ilha: só quando a barra já está aberta
         implicitWidth: chipRow.implicitWidth + 2 * Config.dracoChipPad
         implicitHeight: Config.dracoCapsuleH + 2 * Config.dracoChipPad
         radius: Config.dracoChipRadius
         color: Qt.rgba(Config.dracoCapsuleBg.r, Config.dracoCapsuleBg.g, Config.dracoCapsuleBg.b, Config.dracoChipOpacity)
+        opacity: revealed ? 1 : 0
+        visible: revealed
+        enabled: revealed
+        Behavior on opacity { NumberAnimation { duration: Config.dracoAnim } }
         Row { id: chipRow; anchors.centerIn: parent; spacing: Config.dracoSpacing }
     }
 
     // ── Corpo da barra ──
     Item {
         id: panel
-        width: Math.round(bar.width * Config.dracoWidthFrac)
+        // largura inteira = fração da tela; recolhida (ilha) = só o necessário p/ o relógio.
+        // A largura anima no lugar (o x acompanha p/ manter o centro).
+        readonly property real fullW: Math.round(bar.width * Config.dracoWidthFrac)
+        readonly property real islandW: Math.min(fullW,
+            Math.max(Config.dracoIslandW, islandClockText.implicitWidth + 2 * Config.dracoCapsulePad))
+        width: bar.islandCollapsed ? islandW : fullW
         x: Math.round((bar.width - width) / 2)
         height: Config.dracoBarH
+        // cápsula recolhida = cantos totalmente arredondados (pílula); aberta = raio da barra
+        property real cornerRadius: bar.islandCollapsed ? height / 2 : Config.dracoRadius
         // desliza da borda superior da tela: escondida, fica inteira (sombra incluída) acima da surface
-        y: bar.shown ? Config.dracoMarginTop : -(Config.dracoBarH + bar.shadowPad + 2)
+        y: bar.shown ? bar.topInset : -(Config.dracoBarH + bar.shadowPad + 2)
+        Behavior on width { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
+        Behavior on cornerRadius { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
         Behavior on y { NumberAnimation { duration: Config.dracoSlideMs; easing.type: bar.entering ? Easing.OutCubic : Easing.InCubic } }
 
         // fundo + sombra. O Canvas é maior que a barra (margens negativas) p/ a sombra caber; a
@@ -294,8 +342,9 @@ PanelWindow {
             property real  shA: Config.dracoShadowOpacity
             property real  blur: Config.dracoShadowBlur
             property real  offY: Config.dracoShadowOffsetY
-            property real  rad: Config.dracoRadius
-            property real  topRad: Config.dracoMarginTop > 0 ? Config.dracoRadius : 0
+            property real  rad: panel.cornerRadius
+            property real  topRad: bar.islandCollapsed ? panel.cornerRadius
+                                 : (bar.topInset > 0 ? Config.dracoRadius : 0)
             property bool popupLeft: bar.popupTouchesEdge("left")
             property bool popupRight: bar.popupTouchesEdge("right")
             property bool popupOpen: bar.popupOpen
@@ -372,13 +421,32 @@ PanelWindow {
             }
         }
 
+        // realce discreto da cápsula recolhida (feedback de hover)
+        Rectangle {
+            anchors.fill: parent
+            radius: panel.cornerRadius
+            color: Config.dracoCapsuleHover
+            opacity: bar.islandCollapsed && islandHover.hovered ? 0.35 : 0
+            Behavior on opacity { NumberAnimation { duration: Config.dracoAnim } }
+        }
+        HoverHandler { id: islandHover }
+
         // scroll no fundo (e nos widgets que não consomem a roda) → workspace deste monitor;
-        // com popup aberto, clique no fundo da barra também fecha tudo
+        // com popup aberto, clique no fundo da barra também fecha tudo. No modo ilha o fundo
+        // é o alvo do clique: recolhida expande; expandida recolhe.
         MouseArea {
             anchors.fill: parent
-            acceptedButtons: bar.popupOpen ? (Qt.LeftButton | Qt.RightButton) : Qt.NoButton
+            acceptedButtons: (bar.popupOpen || bar.islandMode) ? (Qt.LeftButton | Qt.RightButton) : Qt.NoButton
+            cursorShape: bar.islandCollapsed ? Qt.PointingHandCursor : Qt.ArrowCursor
             onWheel: (w) => bar.switchWorkspace(w.angleDelta.y > 0 ? -1 : 1)   // cima = anterior
-            onClicked: bar.closePopups()
+            onClicked: {
+                if (bar.popupOpen) {
+                    bar.closePopups()
+                    if (bar.islandMode) bar.setIslandExpanded(false)   // clique fora = recolhe a ilha
+                    return
+                }
+                if (bar.islandMode) bar.toggleIsland()
+            }
         }
 
         // ══ Visualizador CAVA: forma de onda APENAS nos vãos (chip central ↔ chips laterais) ══
@@ -386,7 +454,7 @@ PanelWindow {
         // fica no lugar da quebra do meio. Some se o vão ficar estreito demais (título de janela longo no centro).
         DracoCava {
             id: cavaLeft
-            visible: Config.dracoCavaEnabled && bar.shown && width >= Config.dracoCavaMinW
+            visible: Config.dracoCavaEnabled && bar.shown && bar.contentReveal && width >= Config.dracoCavaMinW
             levels: bar.levels
             segment: "left"
             height: parent.height
@@ -399,7 +467,7 @@ PanelWindow {
         }
         DracoCava {
             id: cavaRight
-            visible: Config.dracoCavaEnabled && bar.shown && width >= Config.dracoCavaMinW
+            visible: Config.dracoCavaEnabled && bar.shown && bar.contentReveal && width >= Config.dracoCavaMinW
             levels: bar.levels
             segment: "right"
             height: parent.height
@@ -414,6 +482,7 @@ PanelWindow {
         // ══ Esquerda ══
         Chip {
             id: leftChip
+            revealed: bar.contentReveal
             anchors { left: parent.left; leftMargin: Config.dracoPad; verticalCenter: parent.verticalCenter }
 
             DracoCapsule {                                   // lançador próprio
@@ -450,6 +519,7 @@ PanelWindow {
         // ══ Centro: título da janela FOCADA (igual nos 2 monitores) OU pílulas de workspaces ══
         Chip {
             id: centerChip
+            revealed: bar.contentReveal
             anchors.centerIn: parent
             // o título nunca invade os chips laterais: teto = o que sobra entre os dois
             readonly property real titleMaxW: Math.max(120, Math.min(Config.dracoTitleMaxW,
@@ -513,6 +583,7 @@ PanelWindow {
         // ══ Direita ══
         Chip {
             id: rightChip
+            revealed: bar.contentReveal
             anchors { right: parent.right; rightMargin: Config.dracoPad; verticalCenter: parent.verticalCenter }
 
             DracoCapsule {                                   // saída (headphone)
@@ -610,6 +681,20 @@ PanelWindow {
                     }
                 }
             }
+        }
+
+        // ══ Ilha recolhida: SÓ o relógio (o resto dos chips some) ══
+        Text {
+            id: islandClockText
+            anchors.centerIn: parent
+            z: 10
+            visible: opacity > 0.01
+            opacity: bar.islandCollapsed ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Config.dracoAnim } }
+            text: Qt.formatDateTime(sysClock.date, Config.dracoClockFormat)
+            color: Config.dracoText
+            font.pixelSize: Config.dracoTextSize + 1
+            font.bold: true
         }
     }
 }

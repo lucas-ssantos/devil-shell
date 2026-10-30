@@ -9,9 +9,11 @@ e há um **visualizador de áudio (CAVA)** ao fundo, no estilo do [Cavasik](http
 (espectro suave preenchido na barra inferior + um círculo pulsante ao redor da bola).
 
 Esse é o modo **Devil**. `Mod+Ctrl+Return` alterna para o modo **Draco**: bola, cristais e cápsulas
-somem e entra uma **barra no topo** (colada na borda, ~80% da largura, translúcida e com sombra, estilo
-[Noctalia](https://github.com/noctalia-dev/noctalia-shell)), com as mesmas funções agrupadas em chips —
-e as janelas do niri ficam abaixo dela, com gap.
+somem e entra a **Draco Bar** no topo. Por padrão ela é uma **ilha**: uma cápsula pequena, flutuando
+no topo-centro, com **só o relógio**; clicar nela a expande no lugar até a barra completa (~80% da
+largura, translúcida e com sombra, estilo [Noctalia](https://github.com/noctalia-dev/noctalia-shell)),
+com as mesmas funções agrupadas em chips — e as janelas do niri ficam abaixo dela, com gap. Também dá
+para usar o formato **barra** fixa, colada na borda (ajuste em "Formato da Draco Bar").
 
 > Tudo é hot-reloaded: salvar qualquer `.qml` recarrega o shell na hora.
 
@@ -33,7 +35,15 @@ e as janelas do niri ficam abaixo dela, com gap.
   - **4ª — Bandeja (system tray):** ícones dos apps; **esquerdo** foca a janela, **direito** abre o
     menu do app (menu estilizado no tema).
 - **Modo Draco** (`Mod+Ctrl+Return`, `qs ipc call mode toggle`, ou a janela de configurações):
-  barra no topo (colada, ~80% da largura, com sombra), por monitor. **Esquerda:** lançador · relógio (popup do calendário) ·
+  barra no topo por monitor, em dois formatos (ajuste em **"Formato da Draco Bar"**):
+  - **Ilha** (padrão, `dracoStyle: "island"`): cápsula no topo-centro flutuando com só o relógio.
+    Clique na cápsula expande/recolhe no lugar e revela a barra inteira; clicar fora de um popup
+    aberto também fecha tudo e recolhe. A largura mínima e a folga do topo ficam em
+    `dracoIslandW`/`dracoIslandMarginTop`, e a animação em `dracoIslandAnim`.
+  - **Barra** (`dracoStyle: "bar"`): barra fixa, colada no topo (ou com `dracoMarginTop`), com todos
+    os widgets à vista.
+
+  Nos dois formatos, **Esquerda:** lançador · relógio (popup do calendário) ·
   RAM/CPU (popup do sistema) · temperatura (popup de temperaturas). **Centro:** título da janela
   ativa do monitor (com ícone do app); sem janela, cápsulas dos workspaces (clique troca).
   **Direita:** saída e microfone (esquerdo = mudo, scroll = volume, direito = dispositivos) ·
@@ -42,7 +52,7 @@ e as janelas do niri ficam abaixo dela, com gap.
   Music** (play/pause, anterior/próxima, seek e volume da aba do YTM no Zen Browser Flatpak). Uma
   ponte local controla a aba que já está aberta — sem duplicar — e só abre uma nova se não houver
   nenhuma; o play também retoma a faixa pausada ou inicia alguma música.
-  O modo fica salvo (`shellMode` no `settings.json`).
+  O modo fica salvo (`shellMode` no `settings.json`) e o formato da barra em `dracoStyle`.
   Nesse modo, as janelas do niri e as janelas do shell (lançador, configurações, notificações,
   autenticação, menus) ganham cantos arredondados no mesmo raio da barra (`dracoRadius`); dá
   pra desligar só o arredondamento das janelas do niri em "Arredondar também as janelas do niri".

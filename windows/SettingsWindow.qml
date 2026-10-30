@@ -90,12 +90,15 @@ PanelWindow {
         ]},
         { title: "Modo do shell / Barra Draco", subs: [
             { name: "", fields: [
-                { key: "shellMode", label: "Modo (Mod+Ctrl+Return alterna)", ftype: "select", options: ["devil", "draco"] }
+                { key: "shellMode", label: "Modo (Mod+Ctrl+Return alterna)", ftype: "select", options: ["devil", "draco"] },
+                { key: "dracoStyle", label: "Formato da Draco Bar", ftype: "select", options: ["bar", "island"] }
             ]},
             { name: "Posicionamento", fields: [
                 { key: "dracoBarH", label: "Altura da barra", ftype: "real" },
                 { key: "dracoWidthFrac", label: "Largura (fração da tela, 0–1)", ftype: "real" },
-                { key: "dracoMarginTop", label: "Folga do topo (0 = colada)", ftype: "real" },
+                { key: "dracoMarginTop", label: "Folga do topo (barra)", ftype: "real" },
+                { key: "dracoIslandMarginTop", label: "Folga do topo (ilha)", ftype: "real" },
+                { key: "dracoIslandW", label: "Largura da ilha (mín.)", ftype: "real" },
                 { key: "dracoGap", label: "Folga extra barra→janelas", ftype: "real" },
                 { key: "dracoRadius", label: "Raio dos cantos de baixo", ftype: "real" },
                 { key: "dracoRoundNiri", label: "Arredondar também as janelas do niri", ftype: "bool" },
@@ -133,6 +136,7 @@ PanelWindow {
             ]},
             { name: "Animações", fields: [
                 { key: "dracoAnim", label: "Hover/estado (ms)", ftype: "int" },
+                { key: "dracoIslandAnim", label: "Ilha expandir/recolher (ms)", ftype: "int" },
                 { key: "dracoSlideMs", label: "Barra deslizando do topo (ms)", ftype: "int" },
                 { key: "modeSinkMs", label: "Cristais/bola afundando (ms)", ftype: "int" },
                 { key: "modeStaggerMs", label: "Escalonamento entre cristais (ms)", ftype: "int" }

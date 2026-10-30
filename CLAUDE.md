@@ -11,9 +11,9 @@ inferior de cada monitor com uma **escadaria de cristais** fincados no chão dos
 cristal ergue só ele —, mostra os workspaces como pontos dentro da bola e tem um visualizador
 de áudio **CAVA** ao fundo. Toda a configuração é hot-reloaded pelo Quickshell ao salvar.
 Esse é o modo **Devil**; há também o modo **Draco** (`Mod+Ctrl+Return` alterna), em que bola,
-cristais e cápsulas somem e entra uma **barra no topo** (colada na borda, ~80% da largura,
-translúcida e com sombra; estilo Noctalia) — ver
-"Modos Devil × Draco" abaixo.
+cristais e cápsulas somem e entra a **Draco Bar** no topo — por padrão uma **ilha** (cápsula pequena
+no topo-centro, com só o relógio, que expande no lugar ao ser clicada) ou uma **barra** fixa
+(~80% da largura, translúcida e com sombra; estilo Noctalia) — ver "Modos Devil × Draco" abaixo.
 
 Não há build, lint ou testes — é QML interpretado. Os comentários do código são em **português**;
 mantenha esse padrão.
@@ -206,13 +206,25 @@ shell / Barra Draco" da SettingsWindow também troca.
   espere `onBackingWindowVisibleChanged` (+40 ms) antes de mudar a property animada, senão a
   bola/barra já aparecem quase no lugar final.
 - **DracoBar** = `PanelWindow` de ponta a ponta no topo (surface = folga do topo + barra + faixa da
-  sombra). A barra em si é um `Item` centralizado com `dracoWidthFrac` (80%) da largura, COLADA no
-  topo (`dracoMarginTop` 0; > 0 arredonda também em cima), cantos de baixo `dracoRadius`, fundo
-  translúcido (`dracoBgOpacity`) e SOMBRA difusa desenhada num `Canvas` (`dracoShadow*`; a própria
-  forma é recortada com `destination-out` p/ a sombra não escurecer o fundo translúcido por baixo).
-  A `mask` cobre só a barra (laterais e faixa da sombra são click-through). `exclusionMode: Normal` +
-  `exclusiveZone: marginTop + barH + dracoGap`; o niri ainda aplica os `gaps` dele entre a barra e as
-  janelas (`dracoGap` padrão 0). Widgets "chapados" ([DracoCapsule.qml](capsules/draco/DracoCapsule.qml) só ganha
+  sombra). A barra em si é um `Item` centralizado com `dracoWidthFrac` (80%) da largura, cantos de
+  baixo `dracoRadius`, fundo translúcido (`dracoBgOpacity`) e SOMBRA difusa desenhada num `Canvas`
+  (`dracoShadow*`; a própria forma é recortada com `destination-out` p/ a sombra não escurecer o fundo
+  translúcido por baixo). A `mask` cobre só a barra (laterais e faixa da sombra são click-through) e
+  acompanha a largura animada da ilha. `exclusionMode: Normal` +
+  `exclusiveZone: topInset + barH + dracoGap`; o niri ainda aplica os `gaps` dele entre a barra e as
+  janelas (`dracoGap` padrão 0).
+- **Dois formatos (`Config.dracoStyle`):** `"island"` (padrão) ou `"bar"`, persistido em
+  `dracoStyle` e editável em "Formato da Draco Bar" na SettingsWindow. No modo ilha
+  (`Config.dracoIsland`) a DracoBar nasce recolhida (`islandExpanded = false`) e só o `Text` do
+  relógio fica visível; os três chips e o CAVA são revelados por `contentReveal` quando a largura
+  animada passa de ~85% da barra final (evita conteúdo transbordando durante a expansão). A largura
+  vai da mínima `dracoIslandW` (ou o que o relógio pedir) até `dracoWidthFrac`, e os cantos viram
+  pílula (`height/2`) recolhida / `dracoRadius` aberta, animados por `dracoIslandAnim`. No formato
+  ilha a barra flutua `dracoIslandMarginTop` (8) do topo, inclusive aberta; no formato barra vale
+  `dracoMarginTop` (0 = colada; > 0 arredonda também em cima). Clique no fundo recolhida expande e
+  aberta recolhe; clique fora de popup aberto fecha tudo e recolhe; trocar de formato ou sair/entrar
+  no draco sempre volta a recolher. O resto do conteúdo e dos popups é idêntico nos dois formatos.
+  Widgets "chapados" ([DracoCapsule.qml](capsules/draco/DracoCapsule.qml) só ganha
   fundo no hover/popup aberto) dentro de três chips (`dracoCapsuleBg` @ `dracoChipOpacity`,
   `component Chip` inline na DracoBar). Três blocos: esquerda (lançador, relógio →
   CalendarPopup, RAM+CPU → RamPopup, temperatura → TempPopup), centro (título da janela ATIVA deste
