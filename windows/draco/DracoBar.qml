@@ -712,8 +712,8 @@ PanelWindow {
         HoverHandler { id: dracoIslandHover }
 
         // scroll no fundo (e nos widgets que não consomem a roda) → workspace deste monitor.
-        // Na DracoIsland, a troca de modo é feita somente pelo atalho Ctrl+Space; o botão direito
-        // continua abrindo o launcher embutido.
+        // Na DracoIsland, a troca de modo é feita somente pelo atalho Ctrl+Space; o botão esquerdo
+        // abre o launcher embutido.
         MouseArea {
             anchors.fill: parent
             acceptedButtons: bar.popupOpen || bar.dracoIslandMode ? (Qt.LeftButton | Qt.RightButton) : Qt.NoButton
@@ -724,7 +724,7 @@ PanelWindow {
                     bar.closePopups()
                     return
                 }
-                if (bar.dracoIslandMode && mouse.button === Qt.RightButton)
+                if (bar.dracoIslandMode && mouse.button === Qt.LeftButton)
                     bar.toggleDracoIslandMenu()
             }
         }

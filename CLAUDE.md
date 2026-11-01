@@ -218,8 +218,8 @@ shell / Barra Draco" da SettingsWindow também troca.
 - **Dois formatos (`Config.dracoStyle`):** `"dracoIsland"` (padrão) ou `"bar"`, persistido em
   `dracoStyle` e editável em "Formato da Draco Bar" na SettingsWindow. No modo DracoIsland
   (`Config.isDracoIsland`) a DracoBar nasce recolhida (`dracoIslandExpanded = false`) e só o `Text` do
-  relógio fica visível. **Direito** abre o menu do lançador embutido (`dracoIslandMenuOpen`, ver
-  [LauncherMenu.qml](menus/LauncherMenu.qml)); **esquerdo** abre a barra inteira
+  relógio fica visível. **Esquerdo** abre o menu do lançador embutido (`dracoIslandMenuOpen`, ver
+  [LauncherMenu.qml](menus/LauncherMenu.qml)); **direito** abre a barra inteira
   (`dracoIslandExpanded = true`), que revela os três chips e o CAVA por `contentReveal` quando a largura
   animada passa de ~85% da barra final (evita conteúdo transbordando durante a expansão). No menu a
   largura vai de `dracoIslandW`/relógio até `Config.dracoIslandMenuW` (ou
@@ -250,7 +250,7 @@ shell / Barra Draco" da SettingsWindow também troca.
   CAVA são somente visuais e não capturam cliques; toda seleção passa pelo `LauncherMenu`, usando
   `/calendario`, `/mic`, `/fone` e `/rec`. A DracoCapsule
   mantém os sinais clicked/rightClicked/wheel para compatibilidade, mas a interação fica desativada
-  por padrão. O fundo da DracoIsland continua aceitando clique direito para abrir o launcher e esquerdo para
+  por padrão. O fundo da DracoIsland continua aceitando clique esquerdo para abrir o launcher e direito para
   expandir a barra.
 - Os popups são REUTILIZADOS: `CalendarPopup/TempPopup/RamPopup` ganharam `floating: true` (cartão solto
   abaixo da barra com `dracoPopupGap`, 4 cantos `dracoRadius`, borda, fundo `dracoBg`) e
