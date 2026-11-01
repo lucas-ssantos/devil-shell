@@ -180,7 +180,7 @@ Item {
         { cmd: "/calendario", glyph: "", name: "Calendário", desc: "abrir o calendário", complete: false },
         { cmd: "/mic", glyph: "", name: "Microfone", desc: "abrir o tray do microfone", complete: false },
         { cmd: "/fone", glyph: "", name: "Fone", desc: "abrir o tray da saída de áudio", complete: false },
-        { cmd: "/rec", glyph: "", name: "Gravação", desc: "iniciar ou parar a gravação", complete: false },
+        { cmd: "/rec", glyph: "", name: "Gravação", desc: "iniciar ou parar a gravação", complete: false }
     ]
 
     // ── Ordenação do /proc ──────────────────────────────
