@@ -120,9 +120,10 @@ PanelWindow {
     readonly property int sinkTotalMs: Config.modeSinkTotal(menuItems.length)
     Component.onCompleted: { sinking = !Config.isDevil; sunk = !Config.isDevil; visible = Config.isDevil }
     Timer { id: sinkHideTimer; interval: win.sinkTotalMs + 40; onTriggered: win.visible = false }
-    // emergir: mostra a janela e só COMEÇA a animação quando a surface estiver mapeada de fato
-    // (backingWindowVisible) — senão ela roda no vazio e a bola já aparece quase no lugar
-    Timer { id: emergeTimer; interval: Config.dracoSlideMs; onTriggered: win.visible = true }
+    // emergir: espera a DracoBar terminar de sair (ela fica mapeada por +40 ms) e só
+    // começa a animação quando a surface estiver mapeada de fato — assim as duas
+    // surfaces nunca disputam a zona exclusiva nem fazem a bola "saltar" para o lugar.
+    Timer { id: emergeTimer; interval: Config.dracoSlideMs + 40; onTriggered: win.visible = true }
     Timer { id: emergeStartTimer; interval: 40; onTriggered: { win.sinking = false; win.sunk = false } }
     onBackingWindowVisibleChanged: if (backingWindowVisible && sunk && Config.isDevil) emergeStartTimer.restart()
     Connections {
