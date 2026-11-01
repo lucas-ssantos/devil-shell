@@ -559,10 +559,20 @@ PanelWindow {
         // A largura anima no lugar (o x acompanha p/ manter o centro).
         readonly property real fullW: Math.round(bar.width * Config.dracoWidthFrac)
         readonly property real dracoIslandBaseW: Config.dracoIslandW
-        readonly property bool dracoIslandMusicPlaying: bar.dracoIslandCollapsed && MediaService.playing
+        readonly property real cavaPeak: {
+            const values = bar.levels
+            let peak = 0
+            if (values) {
+                for (let i = 0; i < values.length; i++)
+                    peak = Math.max(peak, Number(values[i]) || 0)
+            }
+            return peak
+        }
+        readonly property bool dracoIslandCavaActive: bar.dracoIslandCollapsed && Config.dracoCavaEnabled
+            && cavaPeak > 0.02
         readonly property real dracoIslandW: Math.min(fullW,
-            Math.max(0, dracoIslandBaseW * (dracoIslandMusicPlaying ? 1.30 : 1.0) - 20))
-        onDracoIslandMusicPlayingChanged: {
+            Math.max(0, dracoIslandBaseW * (dracoIslandCavaActive ? 2 : 1.0) - 20))
+        onDracoIslandCavaActiveChanged: {
             if (bar.shown && Config.isDraco && bar.dracoIslandCollapsed)
                 bar.beginDracoIslandMorph()
         }
@@ -1108,15 +1118,15 @@ PanelWindow {
                 }
             }
         }
-        // Quando há música tocando, os 15% extras de cada lado viram os dois
-        // segmentos do visualizador CAVA, mantendo RAM/CPU, relógio e tray no centro.
+        // Os vãos laterais exibem o visualizador CAVA, mantendo RAM/CPU, relógio e tray
+        // no centro da ilha.
         DracoCava {
             id: dracoIslandCavaLeft
             visible: opacity > 0.01
             interactive: false
-            opacity: Config.isDraco && panel.dracoIslandMusicPlaying && Config.dracoCavaEnabled ? 1 : 0
+            opacity: panel.dracoIslandCavaActive ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
-            levels: (bar.dracoIslandCollapsed && panel.dracoIslandMusicPlaying) ? bar.levels : []
+            levels: panel.dracoIslandCavaActive ? bar.levels : []
             segment: "left"
             z: 5
             anchors {
@@ -1133,9 +1143,9 @@ PanelWindow {
             id: dracoIslandCavaRight
             visible: opacity > 0.01
             interactive: false
-            opacity: Config.isDraco && panel.dracoIslandMusicPlaying && Config.dracoCavaEnabled ? 1 : 0
+            opacity: panel.dracoIslandCavaActive ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
-            levels: (bar.dracoIslandCollapsed && panel.dracoIslandMusicPlaying) ? bar.levels : []
+            levels: panel.dracoIslandCavaActive ? bar.levels : []
             segment: "right"
             z: 5
             anchors {
