@@ -880,6 +880,9 @@ PanelWindow {
             id: islandMenu
             anchors.fill: parent
             z: 20
+            // escondido quando fechado: o MouseArea do painel engoliria o clique na
+            // cápsula; durante o morph de fechamento continua visível p/ o fade do conteúdo
+            visible: bar.islandMenuOpen || bar.islandMenuMorphing
             embedded: true
             active: bar.islandMenuOpen
             reveal: bar.islandMenuContentReveal ? 1 : 0
