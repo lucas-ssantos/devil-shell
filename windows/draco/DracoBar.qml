@@ -104,6 +104,16 @@ PanelWindow {
             bar.dracoIslandSettled = bar.dracoIslandExpanded || bar.dracoIslandMenuOpen
         }
     }
+    property bool pendingYtmPopup: false
+    Timer {
+        id: ytmAfterLauncherTimer
+        interval: Config.dracoIslandAnim + 40
+        onTriggered: {
+            if (!bar.pendingYtmPopup) return
+            bar.pendingYtmPopup = false
+            bar.toggleYtmPopup()
+        }
+    }
     function beginDracoIslandMorph() {
         if (!bar.shown || (Config.isDevil)) return false
         bar.dracoIslandAnimating = true
@@ -196,12 +206,14 @@ PanelWindow {
             if (!bar.isFocusedMonitor || (!Config.isDraco && !Config.isDracoIsland)) return
             const command = LauncherService.pendingCommand
             // Conteúdo de widgets e menus não deve sair do LauncherMenu em um
-            // PopupWindow solto. A seleção permanece no launcher; somente gravação
-            // é uma ação sem popup.
-            if (command === "/rec") {
+            // PopupWindow solto. A seleção permanece no launcher; estas ações são
+            // encaminhadas para a barra.
+            if (command === "/record") {
                 CaptureService.toggleRecording(bar.modelData.name)
                 LauncherService.setCommandStatus(CaptureService.recording
                     ? "Gravação iniciada" : "Gravação parada")
+            } else if (command === "/musica") {
+                bar.openYtmPopupAfterLauncher()
             }
         }
     }
@@ -489,6 +501,16 @@ PanelWindow {
         // session store do Zen antes de lançar o navegador).
         MediaService.startYtmIfNeeded()
     }
+    function openYtmPopupAfterLauncher() {
+        if (bar.dracoIslandMenuOpen) {
+            bar.pendingYtmPopup = true
+            bar.closeDracoIslandMenu()
+            ytmAfterLauncherTimer.restart()
+        } else {
+            LauncherService.hide()
+            Qt.callLater(() => bar.toggleYtmPopup())
+        }
+    }
     function toggleTranslation() {
         if (Date.now() - bar.translationClosedAt < 250) {
             translatePopup.visible = false
@@ -570,6 +592,8 @@ PanelWindow {
         // A largura anima no lugar (o x acompanha p/ manter o centro).
         readonly property real fullW: Math.round(bar.width * Config.dracoWidthFrac)
         readonly property real dracoIslandBaseW: Config.dracoIslandW
+        readonly property real dracoIslandContentW: dracoIslandStatusRow.implicitWidth
+            + dracoIslandClockText.implicitWidth + dracoIslandTrayRow.implicitWidth + 64
         readonly property real cavaPeak: {
             const values = bar.levels
             let peak = 0
@@ -583,7 +607,8 @@ PanelWindow {
             && Config.dracoCavaEnabled
             && cavaPeak > 0.02
         readonly property real dracoIslandW: Math.min(fullW,
-            Math.max(0, dracoIslandBaseW * (dracoIslandCavaActive ? 2 : 1.0) - 20))
+            Math.max(0, Math.max(dracoIslandBaseW, dracoIslandContentW)
+                * (dracoIslandCavaActive ? 2 : 1.0)))
         onDracoIslandCavaActiveChanged: {
             if (bar.shown && Config.isDraco && bar.dracoIslandCollapsed)
                 bar.beginDracoIslandMorph()
@@ -1050,6 +1075,8 @@ PanelWindow {
                     color: Config.dracoText
                     font.pixelSize: Config.dracoTextSize - 1
                     font.bold: true
+                    width: 30
+                    horizontalAlignment: Text.AlignRight
                 }
             }
         }

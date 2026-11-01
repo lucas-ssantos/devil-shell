@@ -28,7 +28,7 @@ import "root:/"           // Config
 //   /reload        recarrega o Quickshell        /config  abre as configurações
 //   /lock          bloqueia a tela (gtklock)
 //   /reboot        reinicia o computador          /poweroff  desliga o computador
-//   /calendario /mic /fone /rec
+//   /calendario /mic /fone /record /musica
 //                  abre o calendário, áudio ou gravação na Draco Bar
 //   =expressão     calculadora (=5+5 -> 10)
 // Teclado: ↑/↓ navega, Enter ativa, Esc fecha, Tab ordena (/proc),
@@ -180,7 +180,8 @@ Item {
         { cmd: "/calendario", glyph: "", name: "Calendário", desc: "abrir o calendário", complete: false },
         { cmd: "/mic", glyph: "", name: "Microfone", desc: "abrir o tray do microfone", complete: false },
         { cmd: "/fone", glyph: "", name: "Fone", desc: "abrir o tray da saída de áudio", complete: false },
-        { cmd: "/rec", glyph: "", name: "Gravação", desc: "iniciar ou parar a gravação", complete: false }
+        { cmd: "/record", glyph: "", name: "Gravação", desc: "iniciar ou parar a gravação", complete: false },
+        { cmd: "/musica", glyph: "", name: "YouTube Music", desc: "abrir o popup do YouTube Music", complete: false }
     ]
 
     // ── Ordenação do /proc ──────────────────────────────
@@ -632,7 +633,7 @@ Item {
             else if (it.cmd === "/lock") LauncherService.lock()
             else if (it.cmd === "/reboot") LauncherService.reboot()
             else if (it.cmd === "/poweroff") LauncherService.poweroff()
-            else if (["/calendario", "/mic", "/fone", "/rec"].indexOf(it.cmd) >= 0) {
+            else if (["/calendario", "/mic", "/fone", "/record", "/musica"].indexOf(it.cmd) >= 0) {
                 if (it.cmd === "/mic" || it.cmd === "/fone") {
                     LauncherService.openPanel("audio")
                     setQuery(it.cmd + " ")
