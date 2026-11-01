@@ -701,6 +701,7 @@ PanelWindow {
         DracoCava {
             id: cavaLeft
             visible: Config.dracoCavaEnabled && bar.shown && bar.contentReveal && width >= Config.dracoCavaMinW
+            interactive: !bar.islandMode
             levels: bar.contentReveal ? bar.levels : []
             segment: "left"
             height: parent.height
@@ -714,6 +715,7 @@ PanelWindow {
         DracoCava {
             id: cavaRight
             visible: Config.dracoCavaEnabled && bar.shown && bar.contentReveal && width >= Config.dracoCavaMinW
+            interactive: !bar.islandMode
             levels: bar.contentReveal ? bar.levels : []
             segment: "right"
             height: parent.height
@@ -732,6 +734,7 @@ PanelWindow {
             anchors { left: parent.left; leftMargin: Config.dracoPad; verticalCenter: parent.verticalCenter }
 
             DracoCapsule {                                   // lançador próprio
+                interactive: !bar.islandMode
                 icon: Config.iconLauncher
                 iconColor: Config.dracoAccent
                 // na Ilha abre o painel embutido; no Draco abre a janela própria
@@ -743,6 +746,7 @@ PanelWindow {
             }
             DracoCapsule {                                   // relógio → calendário
                 id: clockCap
+                interactive: !bar.islandMode
                 icon: Config.iconClock
                 label: Qt.formatDateTime(sysClock.date, Config.dracoClockFormat)
                 active: calendarPopup.visible
@@ -750,6 +754,7 @@ PanelWindow {
             }
             DracoCapsule {                                   // recursos: RAM + CPU → popup do sistema
                 id: resCap
+                interactive: !bar.islandMode
                 icon: Config.iconRam
                 label: SensorsService.ramUsage
                 //icon2: Config.iconCpu
@@ -759,6 +764,7 @@ PanelWindow {
             }
             DracoCapsule {                                   // temperatura da CPU → popup de temperaturas
                 id: tempCap
+                interactive: !bar.islandMode
                 icon: Config.iconWeather
                 label: SensorsService.cpuTemp
                 active: tempPopup.visible
@@ -777,6 +783,7 @@ PanelWindow {
 
             DracoCapsule {
                 id: titleCap
+                interactive: !bar.islandMode
                 visible: bar.hasWin
                 image: bar.appIcon
                 label: bar.activeWin ? (bar.activeWin.title || bar.activeWin.appId || "") : ""
@@ -821,7 +828,7 @@ PanelWindow {
                         MouseArea {
                             id: pillMA
                             anchors.fill: parent
-                            enabled: false
+                            enabled: !bar.islandMode
                             hoverEnabled: true
                             cursorShape: pill.ghost ? Qt.ArrowCursor : Qt.PointingHandCursor
                             onClicked: if (!pill.ghost && bar.niri) bar.niri.focusWorkspaceOn(bar.modelData.name, pill.modelData.index)
@@ -839,6 +846,7 @@ PanelWindow {
 
             DracoCapsule {                                   // saída (headphone)
                 id: sinkCap
+                interactive: !bar.islandMode
                 icon: AudioService.sinkMuted ? Config.iconOutputMuted : Config.iconOutput
                 iconColor: AudioService.sinkMuted ? Config.audioMutedColor : Config.dracoText
                 label: Math.round(AudioService.sinkVolume * 100) + "%"
@@ -851,6 +859,7 @@ PanelWindow {
             }
             DracoCapsule {                                   // microfone
                 id: sourceCap
+                interactive: !bar.islandMode
                 icon: AudioService.sourceMuted ? Config.iconInputMuted : Config.iconInput
                 iconColor: AudioService.sourceMuted ? Config.audioMutedColor : Config.dracoText
                 label: Math.round(AudioService.sourceVolume * 100) + "%"
@@ -862,11 +871,13 @@ PanelWindow {
                 onRightClicked: bar.toggleDevices("source")
             }
             DracoCapsule {                                   // gravação de tela DESTE monitor
+                interactive: !bar.islandMode
                 icon: CaptureService.recording ? Config.iconRecording : Config.iconRecord
                 iconColor: CaptureService.recording ? Config.captureRecColor : Config.dracoText
                 onClicked: CaptureService.toggleRecording(bar.modelData.name)
             }
             DracoCapsule {                                   // lock/idle: lâmpada acesa = inibido
+                interactive: !bar.islandMode
                 icon: Config.iconIdle
                 iconColor: IdleService.inhibited ? Config.idleOnColor : Config.dracoText
                 iconOpacity: IdleService.inhibited ? 1.0 : 0.55
@@ -874,6 +885,7 @@ PanelWindow {
             }
             DracoCapsule {                                   // configurações do shell
                 id: settingsCap
+                interactive: !bar.islandMode
                 icon: Config.iconConfig
                 active: Settings.open
                 onClicked: Settings.open = true
@@ -914,7 +926,7 @@ PanelWindow {
                         }
                         MouseArea {
                             anchors.fill: parent
-                            enabled: false
+                            enabled: !bar.islandMode
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
                             onClicked: (mouse) => {
@@ -1048,6 +1060,7 @@ PanelWindow {
         DracoCava {
             id: islandCavaLeft
             visible: opacity > 0.01
+            interactive: false
             opacity: Config.isDraco && panel.islandMusicPlaying && Config.dracoCavaEnabled ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
             levels: (bar.islandCollapsed && panel.islandMusicPlaying) ? bar.levels : []
@@ -1066,6 +1079,7 @@ PanelWindow {
         DracoCava {
             id: islandCavaRight
             visible: opacity > 0.01
+            interactive: false
             opacity: Config.isDraco && panel.islandMusicPlaying && Config.dracoCavaEnabled ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
             levels: (bar.islandCollapsed && panel.islandMusicPlaying) ? bar.levels : []
