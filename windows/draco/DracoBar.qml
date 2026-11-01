@@ -459,6 +459,10 @@ PanelWindow {
     function openTrayMenu(item, anchorItem) {
         if (!item || !item.menu) return
         closePopups(trayMenu)
+        if (bar.dracoIslandCollapsed) {
+            trayMenu.openAt(item, panel.x + panel.width / 2, panel.y + panel.height)
+            return
+        }
         const p = anchorItem.mapToItem(panel, anchorItem.width / 2, anchorItem.height)
         trayMenu.openAt(item, panel.x + p.x, panel.y + p.y)
     }
