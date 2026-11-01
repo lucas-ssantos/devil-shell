@@ -453,6 +453,12 @@ PanelWindow {
         }
         console.warn("Aplicativo não está aberto na bandeja:", wanted.join(", "))
     }
+    function openTrayMenu(item, anchorItem) {
+        if (!item || !item.menu) return
+        closePopups(trayMenu)
+        const p = anchorItem.mapToItem(panel, anchorItem.width / 2, anchorItem.height)
+        trayMenu.openAt(item, panel.x + p.x, panel.y + p.y)
+    }
     function toggleYtmPopup() {
         if (ytmPopup.visible) {
             ytmPopup.close()
@@ -1026,8 +1032,8 @@ PanelWindow {
             font.pixelSize: Config.dracoTextSize + 1
             font.bold: true
         }
-        // Ícones da bandeja à direita do relógio. São apenas indicadores na DracoIsland;
-        // a interação continua disponível na barra expandida.
+        // Ícones da bandeja à direita do relógio. Na DracoIsland continuam sendo
+        // comandos: esquerdo foca/ativa o app e direito abre o menu do SNI.
         Row {
             id: dracoIslandTrayRow
             anchors.left: dracoIslandClockText.right
@@ -1049,6 +1055,7 @@ PanelWindow {
             Repeater {
                 model: SystemTray.items
                 delegate: Item {
+                    id: dracoIslandTrayCell
                     required property var modelData
                     width: Config.dracoIconSize + 4
                     height: Config.dracoCapsuleH
@@ -1072,6 +1079,24 @@ PanelWindow {
                         font.pixelSize: Config.dracoIconSize
                         font.bold: true
                         color: Config.dracoText
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: bar.dracoIslandCollapsed
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: (mouse) => {
+                            if (mouse.button === Qt.RightButton) {
+                                if (trayMenu.visible || trayMenu.pendingOpen) {
+                                    trayMenu.close()
+                                } else {
+                                    bar.openTrayMenu(dracoIslandTrayCell.modelData,
+                                                     dracoIslandTrayCell)
+                                }
+                            } else if (bar.niri) {
+                                bar.niri.focusTrayApp(dracoIslandTrayCell.modelData)
+                            }
+                        }
                     }
                 }
             }

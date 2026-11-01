@@ -28,8 +28,8 @@ import "root:/"           // Config
 //   /reload        recarrega o Quickshell        /config  abre as configurações
 //   /lock          bloqueia a tela (gtklock)
 //   /reboot        reinicia o computador          /poweroff  desliga o computador
-//   /calendario /mic /fone /rec /steam /discord /vesktop /OpenRP
-//                  abre o calendário, áudio, gravação ou menus da bandeja na Draco Bar
+//   /calendario /mic /fone /rec
+//                  abre o calendário, áudio ou gravação na Draco Bar
 //   =expressão     calculadora (=5+5 -> 10)
 // Teclado: ↑/↓ navega, Enter ativa, Esc fecha, Tab ordena (/proc),
 //          Backspace com filtro vazio sobe um diretório (/dir).
@@ -181,10 +181,6 @@ Item {
         { cmd: "/mic", glyph: "", name: "Microfone", desc: "abrir o tray do microfone", complete: false },
         { cmd: "/fone", glyph: "", name: "Fone", desc: "abrir o tray da saída de áudio", complete: false },
         { cmd: "/rec", glyph: "", name: "Gravação", desc: "iniciar ou parar a gravação", complete: false },
-        { cmd: "/steam", glyph: "", name: "Steam", desc: "abrir o menu da Steam na bandeja", complete: false },
-        { cmd: "/discord", glyph: "", name: "Discord", desc: "abrir o menu do Discord na bandeja", complete: false },
-        { cmd: "/vesktop", glyph: "", name: "Vesktop", desc: "abrir o menu do Vesktop na bandeja", complete: false },
-        { cmd: "/OpenRP", glyph: "", name: "OpenRP AI", desc: "abrir o menu do OpenRP AI na bandeja", complete: false }
     ]
 
     // ── Ordenação do /proc ──────────────────────────────
@@ -636,26 +632,13 @@ Item {
             else if (it.cmd === "/lock") LauncherService.lock()
             else if (it.cmd === "/reboot") LauncherService.reboot()
             else if (it.cmd === "/poweroff") LauncherService.poweroff()
-            else if (["/calendario", "/mic", "/fone", "/rec", "/steam", "/discord",
-                      "/vesktop", "/OpenRP"].indexOf(it.cmd) >= 0) {
+            else if (["/calendario", "/mic", "/fone", "/rec"].indexOf(it.cmd) >= 0) {
                 if (it.cmd === "/mic" || it.cmd === "/fone") {
                     LauncherService.openPanel("audio")
                     setQuery(it.cmd + " ")
                 } else if (it.cmd === "/calendario") {
                     calendarDate = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
                     LauncherService.openPanel("calendar")
-                    setQuery(it.cmd + " ")
-                } else if (it.cmd === "/steam") {
-                    openTrayPanel("steam")
-                    setQuery(it.cmd + " ")
-                } else if (it.cmd === "/discord") {
-                    openTrayPanel("discord")
-                    setQuery(it.cmd + " ")
-                } else if (it.cmd === "/vesktop") {
-                    openTrayPanel("vesktop")
-                    setQuery(it.cmd + " ")
-                } else if (it.cmd === "/OpenRP") {
-                    openTrayPanel("openrp")
                     setQuery(it.cmd + " ")
                 } else {
                     LauncherService.requestCommand(it.cmd)
