@@ -192,8 +192,9 @@ qs                       # inicia o Quickshell carregando ./shell.qml
 pkill quickshell; qs     # reinicia
 ```
 
-Keybinds no `config.kdl` do niri: `Mod+Space` abre o lançador e `Mod+Ctrl+Return` alterna os modos
-Devil/Draco (`spawn "qs" "ipc" "call" "mode" "toggle"`).
+Keybinds no `config.kdl` do niri: `Mod+Space` abre o lançador, `Ctrl+Space` expande a ilha
+Draco até virar a barra completa (`spawn "qs" "ipc" "call" "draco" "expand"`) e
+`Mod+Ctrl+Return` alterna os modos Devil/Draco (`spawn "qs" "ipc" "call" "mode" "toggle"`).
 
 Em uso normal o `qs` é lançado pelo niri (`spawn-at-startup "qs"` no `~/.config/niri/config.kdl`);
 ao subir, o próprio `qs` sobe os daemons da sessão (bluetooth, idle-lock) via

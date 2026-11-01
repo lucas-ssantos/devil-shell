@@ -25,6 +25,13 @@ Singleton {
     }
     function toggle() { setMode(draco ? "devil" : "draco") }
 
+    // ── Controle da DracoBar (ilha → barra) por atalho/IPC ──
+    // A barra de cada monitor observa estes contadores; só a do monitor focado age.
+    property int islandExpandSeq: 0
+    property int islandToggleSeq: 0
+    function expandIsland() { islandExpandSeq++ }
+    function toggleIsland() { islandToggleSeq++ }
+
     // No-op: o shell.qml chama isto no boot só p/ instanciar o singleton (lazy) —
     // sem isso o IpcHandler abaixo não existe até alguém tocar em ModeService.
     function init() {}
@@ -35,5 +42,12 @@ Singleton {
         function devil(): void  { svc.setMode("devil") }
         function draco(): void  { svc.setMode("draco") }
         function current(): string { return svc.mode }
+    }
+
+    // Atalho global (config.kdl do niri): `qs ipc call draco toggle`
+    IpcHandler {
+        target: "draco"
+        function toggle(): void { svc.toggleIsland() }
+        function expand(): void { svc.expandIsland() }
     }
 }

@@ -46,7 +46,7 @@ Item {
     property bool handledOpen: false
     // altura natural do painel (usada pela ilha p/ crescer até o tamanho do menu)
     readonly property real contentHeight: col.height + 24
-    // ilha: menu com METADE da altura natural (calculada com a lista cheia); a
+    // ilha: menu com 62,5% da altura natural (50% + 25%, calculada com a lista cheia); a
     // janela própria não tem teto. Ver effectiveMaxContentHeight/listMaxHeight.
     property bool compactHeight: false
     // altura de tudo MENOS a lista (busca, separadores, rodapé, editor…), já com
@@ -82,7 +82,7 @@ Item {
     // teto do menu embutido: metade da altura máxima natural (lista cheia). 0 =
     // sem teto (janela própria). Estável enquanto se digita (não segue o filtro).
     readonly property real effectiveMaxContentHeight: compactHeight
-        ? Math.round((naturalChromeHeight + (list.visible ? Config.launcherListMaxH : 0) + 24) / 2)
+        ? Math.round((naturalChromeHeight + (list.visible ? Config.launcherListMaxH : 0) + 24) * 0.625)
         : 0
     // teto da lista p/ o conteúdo inteiro caber no teto do menu
     readonly property real listMaxHeight: effectiveMaxContentHeight > 0

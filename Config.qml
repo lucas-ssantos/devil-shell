@@ -276,11 +276,13 @@ Singleton {
     readonly property real   dracoMarginTop: Settings.get("dracoMarginTop", 0)     // folga do topo (0 = colada; > 0 arredonda também em cima)
     // modo ilha: a cápsula recolhida (e a barra expandida) flutua essa distância do topo
     readonly property real   dracoIslandMarginTop: Settings.get("dracoIslandMarginTop", 8)
-    readonly property real   dracoIslandW: Settings.get("dracoIslandW", 92)        // largura mínima da cápsula recolhida (o relógio pode pedir mais)
+    readonly property real   dracoIslandW: Settings.get("dracoIslandW", 260)       // largura fixa da ilha recolhida
     // menu do lançador embutido na ilha: metade do painel padrão (a altura é
     // calculada no LauncherMenu como metade da altura natural com a lista cheia)
-    readonly property real   dracoIslandMenuW: Settings.get("dracoIslandMenuW", Math.round(launcherW / 2))
-    readonly property real   dracoIslandMenuNotesW: Settings.get("dracoIslandMenuNotesW", Math.round(launcherNotesW / 2))
+    // O launcher embutido começa em metade do tamanho normal; +25% deixa a ilha
+    // mais confortável sem alterar a janela própria do launcher.
+    readonly property real   dracoIslandMenuW: Settings.get("dracoIslandMenuW", Math.round(launcherW * 0.625))
+    readonly property real   dracoIslandMenuNotesW: Settings.get("dracoIslandMenuNotesW", Math.round(launcherNotesW * 0.625))
     readonly property real   dracoGap: Settings.get("dracoGap", 0)                 // folga extra barra → janelas (além dos gaps do niri)
     readonly property real   dracoRadius: Settings.get("dracoRadius", 10)          // cantos (de baixo) da barra e dos popups flutuantes; no draco, também de TODAS as janelas (shell: windowRadius; niri: dracoRoundNiri)
     readonly property bool   dracoRoundNiri: Settings.get("dracoRoundNiri", true)  // no draco, arredonda também as janelas do NIRI: window-rule `geometry-corner-radius <dracoRadius>` + `clip-to-geometry` no theme.kdl (ThemeExport.niriContent/exportNiri)

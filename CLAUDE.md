@@ -405,7 +405,7 @@ init — `Settings` não toca `Theme`/`ThemeExport` na construção, só em time
 [menus/LauncherMenu.qml](menus/LauncherMenu.qml) é a view reutilizável (busca/lista/modos),
 usada de dois jeitos: `embedded: true` dentro da ilha da DracoBar (o corpo da ilha é o cartão,
 `compactHeight: true` limita a altura à metade da natural e a largura vem de
-`Config.dracoIslandMenuW`/`dracoIslandMenuNotesW`, também metade do painel padrão) e
+`Config.dracoIslandMenuW`/`dracoIslandMenuNotesW`, 62,5% do painel padrão) e
 `embedded: false` na [LauncherWindow.qml](windows/LauncherWindow.qml), um `PanelWindow` fino
 (overlay no monitor focado, mesmo padrão da SettingsWindow) que fica DESATIVADO no modo ilha
 (`enabledLauncher = !(Config.isDraco && Config.dracoIsland)`). Abertura é por `LauncherService.open`

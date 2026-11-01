@@ -175,12 +175,23 @@ PanelWindow {
                 LauncherService.openScreenName = bar.modelData.name
         }
     }
+    // O atalho global Ctrl+Space chega pelo niri sem saber qual monitor deve agir.
+    // O contador evita depender de foco de teclado na surface da ilha; só a barra do
+    // monitor focado transforma a ilha na barra completa.
+    Connections {
+        target: ModeService
+        function onIslandExpandSeqChanged() {
+            if (bar.isFocusedMonitor && Config.isDraco)
+                bar.setIslandExpanded(true)
+        }
+    }
     // qualquer troca de largura (expandir/recolher ou trocar o formato) passa pelo estado
     // "animando": corpo em Rectangle, sem sombra; a sombra e a captura de clique fora só
     // entram quando a animação termina.
     onIslandExpandedChanged: {
         if (!bar.shown || !Config.isDraco) return
         bar.beginIslandMorph()
+        if (bar.islandExpanded) Qt.callLater(() => keyCatcher.forceActiveFocus())
     }
     // trocou barra ↔ ilha: recolhe (o binding de width anima até o novo tamanho)
     onIslandModeChanged: {
@@ -197,7 +208,7 @@ PanelWindow {
     // Popup/menu aberto = Exclusive (o ESC e o teclado do menu precisam dele). Modo ilha =
     // OnDemand: só recebe teclado depois de um clique na própria barra (o clique que
     // expande), então o ESC recolhe sem prender o teclado dos apps no uso normal.
-    WlrLayershell.keyboardFocus: (bar.popupOpen || bar.islandMenuOpen) ? WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: (bar.popupOpen || bar.islandMenuOpen || bar.islandExpanded) ? WlrKeyboardFocus.Exclusive
         : (bar.shown && bar.islandMode && !bar.islandKeyboardReleasing ? WlrKeyboardFocus.OnDemand
                                                                      : WlrKeyboardFocus.None)
     color: "transparent"
@@ -423,6 +434,7 @@ PanelWindow {
     // ESC fecha os popups/menu; sem nada aberto, recolhe a ilha. O foco de teclado OnDemand
     // é entregue pelo clique que abriu a ilha (ver `WlrLayershell.keyboardFocus`).
     Item {
+        id: keyCatcher
         anchors.fill: parent
         focus: bar.popupOpen || bar.islandExpanded || bar.islandMenuOpen
         Keys.onEscapePressed: {
@@ -451,12 +463,18 @@ PanelWindow {
     // ── Corpo da barra ──
     Item {
         id: panel
-        // largura inteira = fração da tela; recolhida (ilha) = só o necessário p/ o relógio;
+        // largura inteira = fração da tela; recolhida (ilha) = largura fixa configurável;
         // menu aberto = largura do painel do lançador (compacta, limitada à tela).
         // A largura anima no lugar (o x acompanha p/ manter o centro).
         readonly property real fullW: Math.round(bar.width * Config.dracoWidthFrac)
+        readonly property real islandBaseW: Config.dracoIslandW
+        readonly property bool islandMusicPlaying: bar.islandCollapsed && MediaService.playing
         readonly property real islandW: Math.min(fullW,
-            Math.max(Config.dracoIslandW, islandClockText.implicitWidth + 2 * Config.dracoCapsulePad))
+            islandBaseW * (islandMusicPlaying ? 1.30 : 1.0))
+        onIslandMusicPlayingChanged: {
+            if (bar.shown && Config.isDraco && bar.islandCollapsed)
+                bar.beginIslandMorph()
+        }
         readonly property real menuW: Math.min(bar.width - 80,
             bar.islandMenuNotesFull ? Config.dracoIslandMenuNotesW : Config.dracoIslandMenuW)
         width: bar.islandMenuOpen ? menuW : (bar.islandCollapsed ? islandW : fullW)
@@ -859,7 +877,52 @@ PanelWindow {
             }
         }
 
-        // ══ Ilha recolhida: SÓ o relógio (o resto dos chips some) ══
+        // ══ Ilha recolhida: indicadores compactos + relógio (sem interação) ══
+        Row {
+            id: islandStatusRow
+            anchors.right: islandClockText.left
+            anchors.rightMargin: 14
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 10
+            visible: opacity > 0.01
+            opacity: bar.islandCollapsed ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Config.dracoAnim } }
+
+            Row {
+                spacing: 4
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Config.iconRam
+                    color: Config.dracoText
+                    font.family: Config.iconFont
+                    font.pixelSize: Config.dracoTextSize - 1
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: SensorsService.ramUsage
+                    color: Config.dracoText
+                    font.pixelSize: Config.dracoTextSize - 1
+                    font.bold: true
+                }
+            }
+            Row {
+                spacing: 4
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Config.iconCpu
+                    color: Config.dracoText
+                    font.family: Config.iconFont
+                    font.pixelSize: Config.dracoTextSize - 1
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: SensorsService.cpuUsage
+                    color: Config.dracoText
+                    font.pixelSize: Config.dracoTextSize - 1
+                    font.bold: true
+                }
+            }
+        }
         Text {
             id: islandClockText
             anchors.centerIn: parent
@@ -871,6 +934,86 @@ PanelWindow {
             color: Config.dracoText
             font.pixelSize: Config.dracoTextSize + 1
             font.bold: true
+        }
+        // Ícones da bandeja à direita do relógio. São apenas indicadores na ilha;
+        // a interação continua disponível na barra expandida.
+        Row {
+            id: islandTrayRow
+            anchors.left: islandClockText.right
+            anchors.leftMargin: 14
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
+            visible: opacity > 0.01 && SystemTray.items.values.length > 0
+            opacity: bar.islandCollapsed ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Config.dracoAnim } }
+
+            Repeater {
+                model: SystemTray.items
+                delegate: Item {
+                    required property var modelData
+                    width: Config.dracoIconSize + 4
+                    height: Config.dracoCapsuleH
+
+                    Image {
+                        id: islandTrayImage
+                        visible: status === Image.Ready
+                        anchors.centerIn: parent
+                        source: parent.modelData.icon
+                        sourceSize.width: Config.dracoIconSize + 2
+                        sourceSize.height: Config.dracoIconSize + 2
+                        width: Config.dracoIconSize + 2
+                        height: Config.dracoIconSize + 2
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                    }
+                    Text {
+                        visible: islandTrayImage.status !== Image.Ready
+                        anchors.centerIn: parent
+                        text: (parent.modelData.title || parent.modelData.id || "?").charAt(0).toUpperCase()
+                        font.pixelSize: Config.dracoIconSize
+                        font.bold: true
+                        color: Config.dracoText
+                    }
+                }
+            }
+        }
+        // Quando há música tocando, os 15% extras de cada lado viram os dois
+        // segmentos do visualizador CAVA, mantendo RAM/CPU, relógio e tray no centro.
+        DracoCava {
+            id: islandCavaLeft
+            visible: opacity > 0.01
+            opacity: panel.islandMusicPlaying && Config.dracoCavaEnabled ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
+            levels: bar.levels
+            segment: "left"
+            z: 5
+            anchors {
+                left: parent.left
+                right: islandStatusRow.left
+                leftMargin: Config.dracoPad
+                rightMargin: 8
+                verticalCenter: parent.verticalCenter
+            }
+            height: parent.height
+            onClicked: bar.toggleYtmPopup()
+        }
+        DracoCava {
+            id: islandCavaRight
+            visible: opacity > 0.01
+            opacity: panel.islandMusicPlaying && Config.dracoCavaEnabled ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
+            levels: bar.levels
+            segment: "right"
+            z: 5
+            anchors {
+                left: islandTrayRow.right
+                right: parent.right
+                leftMargin: 8
+                rightMargin: Config.dracoPad
+                verticalCenter: parent.verticalCenter
+            }
+            height: parent.height
+            onClicked: bar.toggleYtmPopup()
         }
 
         // ══ Menu do lançador embutido (esquerdo na ilha / botão do lançador) ══
@@ -884,7 +1027,7 @@ PanelWindow {
             // cápsula; durante o morph de fechamento continua visível p/ o fade do conteúdo
             visible: bar.islandMenuOpen || bar.islandMenuMorphing
             embedded: true
-            compactHeight: true   // metade da largura (Config.dracoIslandMenu*) e da altura
+            compactHeight: true   // 62,5% da altura natural; largura em Config.dracoIslandMenu*
             active: bar.islandMenuOpen
             reveal: bar.islandMenuContentReveal ? 1 : 0
             onNotesFullChanged: bar.islandMenuNotesFull = notesFull
