@@ -347,7 +347,10 @@ Singleton {
     readonly property int  modeStaggerMs: Settings.get("modeStaggerMs", 60)   // escalonamento entre ranks de cristais (ms)
     readonly property int  dracoSlideMs: Settings.get("dracoSlideMs", 320)    // barra Draco deslizando do/para o topo (ms)
     // duração total do afundar/emergir com n cristais: (ranks por lado + a bola) escalonados + a animação
-    function modeSinkTotal(n) { return (Math.ceil(n / 2) + 1) * modeStaggerMs + modeSinkMs }
+    // O último cristal usa no máximo `ranks * modeStaggerMs`; a bola também
+    // termina nesse mesmo instante. Não há um escalonamento adicional depois
+    // dela, então somá-lo criava uma pausa visível antes da DracoBar entrar.
+    function modeSinkTotal(n) { return Math.ceil(n / 2) * modeStaggerMs + modeSinkMs }
 
     // ── Fontes (px) ─────────────────────────────────────
     readonly property int  crystalIconSize: Settings.get("crystalIconSize", 13)

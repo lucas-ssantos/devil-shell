@@ -20,13 +20,42 @@ PanelWindow {
     // modo draco: some na hora (só o peek está visível); ao voltar ao devil, espera a barra
     // Draco recolher (dracoSlideMs) — senão a surface nasceria empurrada pela zona exclusiva dela
     visible: false
-    Component.onCompleted: visible = Config.isDevil
-    Timer { id: modeShowTimer; interval: Config.dracoSlideMs; onTriggered: bar.visible = true }
+    property bool modeEntering: false
+    Component.onCompleted: {
+        modeEntering = false
+        visible = Config.isDevil
+    }
+    Timer {
+        id: modeShowTimer
+        interval: Config.dracoSlideMs
+        onTriggered: {
+            if (!Config.isDevil) return
+            bar.visible = true
+            modeEnterStartTimer.restart()
+        }
+    }
+    Timer {
+        id: modeEnterStartTimer
+        interval: 40
+        onTriggered: bar.modeEntering = false
+    }
+    onBackingWindowVisibleChanged: {
+        if (backingWindowVisible && visible && Config.isDevil && modeEntering)
+            modeEnterStartTimer.restart()
+    }
     Connections {
         target: Config
         function onShellModeChanged() {
-            if (!Config.isDevil) { modeShowTimer.stop(); bar.visible = false }
-            else modeShowTimer.restart()
+            if (!Config.isDevil) {
+                modeShowTimer.stop()
+                modeEnterStartTimer.stop()
+                bar.modeEntering = false
+                bar.visible = false
+            } else {
+                modeEnterStartTimer.stop()
+                bar.modeEntering = true
+                modeShowTimer.restart()
+            }
         }
     }
     WlrLayershell.layer: WlrLayer.Top
@@ -46,6 +75,7 @@ PanelWindow {
 
     // ── esquerda: mídia (texto rola quando não cabe) ──
     Capsule {
+        modeEntering: bar.modeEntering
         x: bar.leftX; y: 0
         icon: Config.iconMedia
         label: MediaService.hasMedia ? MediaService.label : "Nada tocando"
@@ -56,6 +86,7 @@ PanelWindow {
 
     // ── direita: RAM (popup RAM/CPU/VRAM) + data/hora (calendário) + CPU (popup de temperatura) ──
     ClockCapsule {
+        modeEntering: bar.modeEntering
         x: bar.rightX; y: 0
         calendarOpen: calendarPopup.visible
         tempOpen: tempPopup.visible

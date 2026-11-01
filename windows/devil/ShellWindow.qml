@@ -118,9 +118,15 @@ PanelWindow {
     property bool sunk: false
     property bool sinking: false   // sentido da transição em curso (setado ANTES de `sunk`, ver pausas)
     property bool emergeReady: false
+    property bool cavaTransitionHidden: !Config.isDevil
     readonly property int sinkTotalMs: Config.modeSinkTotal(menuItems.length)
     Component.onCompleted: { sinking = !Config.isDevil; sunk = !Config.isDevil; visible = Config.isDevil }
     Timer { id: sinkHideTimer; interval: win.sinkTotalMs + 40; onTriggered: win.visible = false }
+    Timer {
+        id: cavaRevealTimer
+        interval: Config.modeSinkMs
+        onTriggered: win.cavaTransitionHidden = false
+    }
     // A surface é mapeada ainda afundada enquanto a DracoBar sai. Assim não existe
     // um buraco de remapeamento entre as duas animações; só a emergência é atrasada.
     Timer {
@@ -136,6 +142,7 @@ PanelWindow {
         emergeReady = false
         sinking = false
         sunk = false
+        cavaRevealTimer.restart()
     }
     onBackingWindowVisibleChanged: {
         if (backingWindowVisible && emergeReady) startEmerge()
@@ -145,13 +152,17 @@ PanelWindow {
         function onShellModeChanged() {
             if (!Config.isDevil) {
                 emergeTimer.stop()
+                cavaRevealTimer.stop()
                 win.emergeReady = false
+                win.cavaTransitionHidden = true
                 win.closeAllMenus()
                 win.sinking = true; win.sunk = true
                 sinkHideTimer.restart()
             } else {
                 sinkHideTimer.stop()
+                cavaRevealTimer.stop()
                 win.emergeReady = false
+                win.cavaTransitionHidden = true
                 win.sinking = true
                 win.sunk = true
                 win.visible = true
@@ -349,10 +360,11 @@ PanelWindow {
     CavaRing {
         z: 0
         // some junto com a bola na transição de modo (os espetos passariam do chão)
-        opacity: win.sunk ? 0 : 1
+        visible: !win.cavaTransitionHidden && !win.sunk
+        opacity: visible ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Config.modeSinkMs } }
         // Não propaga frames do CAVA enquanto a bola está afundada.
-        levels: win.sunk ? [] : win.levels
+        levels: visible ? win.levels : []
         cx: win.ballCX
         cy: win.ballCY
         r0: win.ballRadius

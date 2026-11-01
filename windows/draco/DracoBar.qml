@@ -53,6 +53,9 @@ PanelWindow {
     // apenas do modo/configuração, não da largura da ilha nem de popups.
     readonly property bool islandNeedsSpace: !dracoIslandMode || !islandOverlay
     property bool modeTransitioning: false
+    // Ao sair para o Devil, a ilha não deve morphar para a largura da DracoBar:
+    // ela apenas desliza para cima, mantendo a largura congelada até desaparecer.
+    property bool leavingToDevil: false
     onFullscreenOnMonitorChanged: {
         if (fullscreenOnMonitor) {
             closePopups()
@@ -278,7 +281,7 @@ PanelWindow {
     // (backingWindowVisible) — senão a animação roda no vazio e a barra já aparece no lugar
     Timer {
         id: enterTimer
-        interval: Config.modeSinkTotal(bar.menuCount) + 40
+        interval: Config.modeSinkTotal(bar.menuCount)
         onTriggered: if (!bar.fullscreenOnMonitor) bar.visible = true
     }
     Timer {
@@ -308,9 +311,12 @@ PanelWindow {
         target: Config
         function onShellModeChanged() {
             if (!Config.isDevil) {
+                bar.leavingToDevil = false
                 bar.modeTransitioning = Config.isDraco
                 leaveTimer.stop()
                 modeTransitionEndTimer.stop()
+                enterTimer.stop()
+                enterStartTimer.stop()
                 bar.dracoIslandExpanded = false
                 if (Config.isDracoIsland && LauncherService.open) LauncherService.hide()
                 if (bar.visible && bar.backingWindowVisible) {
@@ -319,8 +325,13 @@ PanelWindow {
                 }
                 else enterTimer.restart()
             } else {
+                bar.leavingToDevil = true
                 bar.modeTransitioning = true
                 enterTimer.stop(); enterStartTimer.stop(); modeTransitionEndTimer.stop()
+                dracoIslandSettleTimer.stop()
+                bar.dracoIslandAnimating = false
+                bar.dracoIslandMenuMorphing = false
+                bar.dracoIslandSettled = false
                 bar.closePopups(); trayMenu.visible = false; audioDevices.visible = false
                 bar.dracoIslandExpanded = false
                 bar.entering = false; bar.shown = false
@@ -568,7 +579,8 @@ PanelWindow {
             }
             return peak
         }
-        readonly property bool dracoIslandCavaActive: bar.dracoIslandCollapsed && Config.dracoCavaEnabled
+        readonly property bool dracoIslandCavaActive: (bar.dracoIslandCollapsed || bar.leavingToDevil)
+            && Config.dracoCavaEnabled
             && cavaPeak > 0.02
         readonly property real dracoIslandW: Math.min(fullW,
             Math.max(0, dracoIslandBaseW * (dracoIslandCavaActive ? 2 : 1.0) - 20))
@@ -581,7 +593,9 @@ PanelWindow {
         readonly property real menuW: Math.min(bar.width - 80,
             LauncherService.panel === "calendar" ? calendarW
             : bar.dracoIslandMenuNotesFull ? Config.dracoIslandMenuNotesW : Config.dracoIslandMenuW)
-        width: bar.dracoIslandMenuOpen ? menuW : (bar.dracoIslandCollapsed ? dracoIslandW : fullW)
+        width: bar.leavingToDevil ? dracoIslandW
+            : bar.dracoIslandMenuOpen ? menuW
+            : (bar.dracoIslandCollapsed ? dracoIslandW : fullW)
         x: Math.round((bar.width - width) / 2)
         // altura: barra/DracoIsland = dracoBarH; menu = altura natural do conteúdo do launcher
         // (o State/Transition abaixo anima a entrada/saída; mudanças de filtro já chegam
@@ -609,7 +623,8 @@ PanelWindow {
         y: bar.shown ? bar.topInset : -(Config.dracoBarH + bar.shadowPad + 2)
         Behavior on width {
             NumberAnimation {
-                duration: Config.isDevil ? Config.dracoSlideMs : Config.dracoIslandAnim
+                duration: bar.leavingToDevil ? 0
+                    : Config.isDevil ? Config.dracoSlideMs : Config.dracoIslandAnim
                 easing.type: Easing.InOutCubic
             }
         }
@@ -716,7 +731,7 @@ PanelWindow {
             anchors.fill: parent
             radius: panel.cornerRadius
             color: Config.dracoCapsuleHover
-            opacity: bar.dracoIslandCollapsed && dracoIslandHover.hovered ? 0.35 : 0
+            opacity: !bar.leavingToDevil && bar.dracoIslandCollapsed && dracoIslandHover.hovered ? 0.35 : 0
             Behavior on opacity { NumberAnimation { duration: Config.dracoAnim } }
         }
         HoverHandler { id: dracoIslandHover }
@@ -726,6 +741,7 @@ PanelWindow {
         // abre o launcher embutido.
         MouseArea {
             anchors.fill: parent
+            enabled: !bar.leavingToDevil
             acceptedButtons: bar.popupOpen || bar.dracoIslandMode ? (Qt.LeftButton | Qt.RightButton) : Qt.NoButton
             cursorShape: bar.dracoIslandMode ? Qt.PointingHandCursor : Qt.ArrowCursor
             onWheel: (w) => { if (Config.isDraco) bar.switchWorkspace(w.angleDelta.y > 0 ? -1 : 1) }
@@ -998,8 +1014,8 @@ PanelWindow {
             anchors.rightMargin: 24
             anchors.verticalCenter: parent.verticalCenter
             spacing: 10
-            visible: opacity > 0.01
-            opacity: bar.dracoIslandCollapsed ? 1 : 0
+            visible: !bar.leavingToDevil && opacity > 0.01
+            opacity: !bar.leavingToDevil && bar.dracoIslandCollapsed ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Config.dracoAnim } }
 
             Row {
@@ -1041,8 +1057,8 @@ PanelWindow {
             id: dracoIslandClockText
             anchors.centerIn: parent
             z: 10
-            visible: opacity > 0.01
-            opacity: bar.dracoIslandCollapsed ? 1 : 0
+            visible: !bar.leavingToDevil && opacity > 0.01
+            opacity: !bar.leavingToDevil && bar.dracoIslandCollapsed ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Config.dracoAnim } }
             text: Qt.formatDateTime(sysClock.date, Config.dracoClockFormat)
             color: Config.dracoText
@@ -1057,8 +1073,8 @@ PanelWindow {
             anchors.leftMargin: 24
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8
-            visible: opacity > 0.01 && SystemTray.items.values.length > 0
-            opacity: bar.dracoIslandCollapsed ? 1 : 0
+            visible: !bar.leavingToDevil && opacity > 0.01 && SystemTray.items.values.length > 0
+            opacity: !bar.leavingToDevil && bar.dracoIslandCollapsed ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Config.dracoAnim } }
 
             Text {
@@ -1122,11 +1138,11 @@ PanelWindow {
         // no centro da ilha.
         DracoCava {
             id: dracoIslandCavaLeft
-            visible: opacity > 0.01
+            visible: !bar.leavingToDevil && opacity > 0.01
             interactive: false
-            opacity: panel.dracoIslandCavaActive ? 1 : 0
+            opacity: panel.dracoIslandCavaActive && !bar.leavingToDevil ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
-            levels: panel.dracoIslandCavaActive ? bar.levels : []
+            levels: panel.dracoIslandCavaActive && !bar.leavingToDevil ? bar.levels : []
             segment: "left"
             z: 5
             anchors {
@@ -1141,11 +1157,11 @@ PanelWindow {
         }
         DracoCava {
             id: dracoIslandCavaRight
-            visible: opacity > 0.01
+            visible: !bar.leavingToDevil && opacity > 0.01
             interactive: false
-            opacity: panel.dracoIslandCavaActive ? 1 : 0
+            opacity: panel.dracoIslandCavaActive && !bar.leavingToDevil ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
-            levels: panel.dracoIslandCavaActive ? bar.levels : []
+            levels: panel.dracoIslandCavaActive && !bar.leavingToDevil ? bar.levels : []
             segment: "right"
             z: 5
             anchors {
@@ -1168,7 +1184,8 @@ PanelWindow {
             z: 20
             // escondido quando fechado: o MouseArea do painel engoliria o clique na
             // cápsula; durante o morph de fechamento continua visível p/ o fade do conteúdo
-            visible: bar.dracoIslandMenuOpen || bar.dracoIslandMenuMorphing
+            visible: !bar.leavingToDevil
+                && (bar.dracoIslandMenuOpen || bar.dracoIslandMenuMorphing)
             embedded: true
             compactHeight: true   // 62,5% da altura natural; largura em Config.dracoIslandMenu*
             active: bar.dracoIslandMenuOpen

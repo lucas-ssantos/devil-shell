@@ -9,6 +9,7 @@ Item {
     property string label: ""
     property bool   dim: false        // conteúdo apagado (ex.: nada tocando)
     property bool   marquee: false    // true = rola o texto em vez de cortar com "..."
+    property bool   modeEntering: false
     signal clicked()
 
     width: Config.capsuleW
@@ -20,7 +21,8 @@ Item {
         width: parent.width
         height: parent.height
         // retraída: empurrada p/ cima (só `peek` aparece); no hover desce até y=0
-        y: cap.shown ? 0 : -(height - Config.capsulePeek)
+        y: cap.modeEntering ? -(height + 2)
+            : cap.shown ? 0 : -(height - Config.capsulePeek)
         Behavior on y { NumberAnimation { duration: Config.capsuleAnim; easing.type: Easing.OutCubic } }
         bottomLeftRadius: Config.capsuleRadius
         bottomRightRadius: Config.capsuleRadius

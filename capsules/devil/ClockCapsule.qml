@@ -19,6 +19,7 @@ Item {
     property real tempProgress: 0       // cantos de baixo da cápsula EM SINCRONIA com QUALQUER
     property real ramProgress: 0        // popup abrindo (o que estiver aberto no momento)
     readonly property real popupProgress: Math.max(calendarProgress, tempProgress, ramProgress)
+    property bool modeEntering: false
     signal calendarClicked(real px, real py)   // px/py: centro-X/base da CÁPSULA (coord. do pai) —
     signal tempClicked(real px, real py)       // TODOS os popups emergem centralizados com ela
     signal ramClicked(real px, real py)        // (mesmo ponto de ancoragem para os três)
@@ -42,7 +43,8 @@ Item {
         id: pill
         width: parent.width
         height: parent.height
-        y: cap.shown ? 0 : -(height - Config.capsulePeek)
+        y: cap.modeEntering ? -(height + 2)
+            : cap.shown ? 0 : -(height - Config.capsulePeek)
         Behavior on y { NumberAnimation { duration: Config.capsuleAnim; easing.type: Easing.OutCubic } }
         // some conforme QUALQUER popup abre (progress já vem animado de cada popup — sem
         // Behavior própria aqui, senão anima em cima de animação)
