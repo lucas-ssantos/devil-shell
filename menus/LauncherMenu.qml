@@ -56,6 +56,30 @@ Item {
     property var trayMenuStack: []
     property var trayMenu: null
     property date calendarDate: new Date()
+    readonly property var monthNames: ["Janeiro", "Fevereiro", "Março", "Abril", "Maio",
+        "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"]
+    readonly property var calendarCells: {
+        const d = calendarDate
+        const first = (new Date(d.getFullYear(), d.getMonth(), 1).getDay() + 6) % 7
+        const total = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
+        const prevTotal = new Date(d.getFullYear(), d.getMonth(), 0).getDate()
+        const today = new Date()
+        const cells = []
+        for (let i = 0; i < 42; i++) {
+            const dayNumber = i - first + 1
+            const inMonth = dayNumber >= 1 && dayNumber <= total
+            const day = inMonth ? dayNumber
+                : dayNumber < 1 ? prevTotal + dayNumber : dayNumber - total
+            cells.push({
+                day: day,
+                inMonth: inMonth,
+                today: inMonth && day === today.getDate()
+                    && d.getMonth() === today.getMonth()
+                    && d.getFullYear() === today.getFullYear()
+            })
+        }
+        return cells
+    }
     QsMenuOpener {
         id: panelTrayOpener
         menu: menu.trayMenu
@@ -721,6 +745,8 @@ Item {
             LauncherService.listDir(LauncherService.home)
         if (mode === "notes")
             LauncherService.refreshNotes()
+        if (mode === "panel" && LauncherService.panel === "calendar")
+            Qt.callLater(() => calendarBox.forceActiveFocus())
     }
     Timer {
         interval: 2000; repeat: true; triggeredOnStart: true
@@ -821,7 +847,7 @@ Item {
 
             // ── Campo de busca ── (some no editor/revisão de notas)
             Item {
-                visible: !menu.notesFull
+                visible: !menu.notesFull && !(menu.mode === "panel" && LauncherService.panel === "calendar")
                 width: col.width
                 height: 40
 
@@ -966,7 +992,13 @@ Item {
                 }
             }
 
-            Rectangle { visible: !menu.notesFull; width: col.width; height: 1; color: Config.launcherBorder }
+            Rectangle {
+                visible: !menu.notesFull
+                         && !(menu.mode === "panel" && LauncherService.panel === "calendar")
+                width: col.width
+                height: 1
+                color: Config.launcherBorder
+            }
 
             // ── /proc: rótulos das colunas (PID/CPU/RAM) — casam com os widths
             //    64/74/88 das linhas de processo; acende no acento a coluna ordenada ──
@@ -1043,10 +1075,166 @@ Item {
             }
             Rectangle { visible: menu.mode === "proc"; width: col.width; height: 1; color: Config.launcherBorder }
 
+            // ── /cal: calendário mensal ──
+            Item {
+                id: calendarBox
+                visible: menu.mode === "panel" && LauncherService.panel === "calendar"
+                width: 7 * Config.calendarCellSize + 2 * Config.trayMenuPad
+                height: visible
+                    ? Config.trayMenuRowH + Config.calendarCellSize * 0.7
+                      + 6 * Config.calendarCellSize + 8
+                    : 0
+                anchors.horizontalCenter: parent.horizontalCenter
+                focus: visible
+                Keys.onPressed: (ev) => {
+                    if (ev.key === Qt.Key_Left) {
+                        menu.calendarDate = new Date(menu.calendarDate.getFullYear(),
+                                                     menu.calendarDate.getMonth() - 1, 1)
+                        ev.accepted = true
+                    } else if (ev.key === Qt.Key_Right) {
+                        menu.calendarDate = new Date(menu.calendarDate.getFullYear(),
+                                                     menu.calendarDate.getMonth() + 1, 1)
+                        ev.accepted = true
+                    } else if (ev.key === Qt.Key_Escape) {
+                        LauncherService.hide()
+                        ev.accepted = true
+                    }
+                }
+
+                Row {
+                    id: calendarHeader
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        top: parent.top
+                        leftMargin: Config.trayMenuPad
+                        rightMargin: Config.trayMenuPad
+                    }
+                    height: Config.trayMenuRowH
+                    Item {
+                        width: Config.trayMenuRowH
+                        height: parent.height
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Config.trayMenuRowRadius
+                            color: prevCalendarMA.containsMouse ? Config.trayMenuHover : "transparent"
+                            Text {
+                                anchors.centerIn: parent
+                                text: "‹"
+                                color: Config.capsuleText
+                                font.pixelSize: Config.trayMenuTextSize + 4
+                                font.bold: true
+                            }
+                            MouseArea {
+                                id: prevCalendarMA
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                onClicked: menu.calendarDate = new Date(
+                                    menu.calendarDate.getFullYear(),
+                                    menu.calendarDate.getMonth() - 1, 1)
+                            }
+                        }
+                    }
+                    Text {
+                        width: parent.width - 2 * Config.trayMenuRowH
+                        height: parent.height
+                        text: menu.monthNames[menu.calendarDate.getMonth()]
+                              + " " + menu.calendarDate.getFullYear()
+                        color: Config.capsuleText
+                        font.pixelSize: Config.trayMenuTextSize
+                        font.bold: true
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                    Item {
+                        width: Config.trayMenuRowH
+                        height: parent.height
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Config.trayMenuRowRadius
+                            color: nextCalendarMA.containsMouse ? Config.trayMenuHover : "transparent"
+                            Text {
+                                anchors.centerIn: parent
+                                text: "›"
+                                color: Config.capsuleText
+                                font.pixelSize: Config.trayMenuTextSize + 4
+                                font.bold: true
+                            }
+                            MouseArea {
+                                id: nextCalendarMA
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                onClicked: menu.calendarDate = new Date(
+                                    menu.calendarDate.getFullYear(),
+                                    menu.calendarDate.getMonth() + 1, 1)
+                            }
+                        }
+                    }
+                }
+                Grid {
+                    id: calendarWeekdays
+                    anchors {
+                        top: calendarHeader.bottom
+                        left: parent.left
+                        leftMargin: Config.trayMenuPad
+                    }
+                    columns: 7
+                    Repeater {
+                        model: ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
+                        delegate: Text {
+                            required property string modelData
+                            width: Config.calendarCellSize
+                            height: Config.calendarCellSize * 0.7
+                            text: modelData
+                            color: Config.trayMenuTextDisabled
+                            font.pixelSize: Config.trayMenuTextSize - 2
+                            font.bold: true
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                    }
+                }
+                Grid {
+                    id: calendarGrid
+                    anchors {
+                        top: calendarWeekdays.bottom
+                        left: parent.left
+                        leftMargin: Config.trayMenuPad
+                    }
+                    columns: 7
+                    Repeater {
+                        model: menu.calendarCells
+                        delegate: Item {
+                            required property var modelData
+                            width: Config.calendarCellSize
+                            height: Config.calendarCellSize
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: Config.calendarCellSize - 6
+                                height: Config.calendarCellSize - 6
+                                radius: width / 2
+                                color: modelData.today ? Config.accent : "transparent"
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: modelData.day
+                                    color: modelData.today ? Config.capsuleBg
+                                           : modelData.inMonth
+                                             ? Config.capsuleText
+                                             : Config.trayMenuTextDisabled
+                                    font.pixelSize: Config.trayMenuTextSize
+                                    font.bold: modelData.today
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // ── Lista de resultados ──
             ListView {
                 id: list
                 visible: !menu.notesFull
+                         && !(menu.mode === "panel" && LauncherService.panel === "calendar")
                 width: col.width
                 // altura acompanha o conteúdo até o teto; vazio mantém espaço p/ o aviso
                 height: Math.min(Math.max(contentHeight, menu.resultCount === 0 ? 64 : 0),
@@ -1612,6 +1800,8 @@ Item {
             // ── Rodapé: dicas + contagem ──
             Item {
                 visible: !menu.notesFull
+                         && !(menu.mode === "panel" && LauncherService.panel === "calendar")
+                         && !(menu.mode === "panel" && LauncherService.panel === "calendar")
                 width: col.width
                 height: 18
                 Text {
