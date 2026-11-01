@@ -110,25 +110,25 @@ PanelWindow {
     }
     onHoverOpenChanged: if (!hoverOpen) dismissed = false
 
-    // ── Transição de modo (Config.isDraco) ──────────────
-    // Draco liga -> fecha menus, tudo AFUNDA no chão (cristais de fora p/ dentro, bola por último;
+    // ── Transição de modo (Devil ↔ Draco/Ilha) ──────────
+    // Ao sair do Devil, fecha menus e afunda tudo no chão (cristais de fora p/ dentro, bola por último;
     // ver Crystal.sinkOffset e ballSinkOffset) e a janela é escondida ao fim. Devil volta -> espera
     // a barra Draco recolher (dracoSlideMs), reaparece e tudo EMERGE (bola primeiro, cristais de
     // dentro p/ fora). Enquanto afundado a máscara fica vazia (click-through).
     property bool sunk: false
     property bool sinking: false   // sentido da transição em curso (setado ANTES de `sunk`, ver pausas)
     readonly property int sinkTotalMs: Config.modeSinkTotal(menuItems.length)
-    Component.onCompleted: { sinking = Config.isDraco; sunk = Config.isDraco; visible = !Config.isDraco }
+    Component.onCompleted: { sinking = !Config.isDevil; sunk = !Config.isDevil; visible = Config.isDevil }
     Timer { id: sinkHideTimer; interval: win.sinkTotalMs + 40; onTriggered: win.visible = false }
     // emergir: mostra a janela e só COMEÇA a animação quando a surface estiver mapeada de fato
     // (backingWindowVisible) — senão ela roda no vazio e a bola já aparece quase no lugar
     Timer { id: emergeTimer; interval: Config.dracoSlideMs; onTriggered: win.visible = true }
     Timer { id: emergeStartTimer; interval: 40; onTriggered: { win.sinking = false; win.sunk = false } }
-    onBackingWindowVisibleChanged: if (backingWindowVisible && sunk && !Config.isDraco) emergeStartTimer.restart()
+    onBackingWindowVisibleChanged: if (backingWindowVisible && sunk && Config.isDevil) emergeStartTimer.restart()
     Connections {
         target: Config
-        function onIsDracoChanged() {
-            if (Config.isDraco) {
+        function onShellModeChanged() {
+            if (!Config.isDevil) {
                 emergeTimer.stop(); emergeStartTimer.stop()
                 win.closeAllMenus()
                 win.sinking = true; win.sunk = true

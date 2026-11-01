@@ -20,12 +20,12 @@ PanelWindow {
     // modo draco: some na hora (só o peek está visível); ao voltar ao devil, espera a barra
     // Draco recolher (dracoSlideMs) — senão a surface nasceria empurrada pela zona exclusiva dela
     visible: false
-    Component.onCompleted: visible = !Config.isDraco
+    Component.onCompleted: visible = Config.isDevil
     Timer { id: modeShowTimer; interval: Config.dracoSlideMs + 40; onTriggered: bar.visible = true }
     Connections {
         target: Config
-        function onIsDracoChanged() {
-            if (Config.isDraco) { modeShowTimer.stop(); bar.visible = false }
+        function onShellModeChanged() {
+            if (!Config.isDevil) { modeShowTimer.stop(); bar.visible = false }
             else modeShowTimer.restart()
         }
     }

@@ -8,12 +8,12 @@ ela sobe e abre um **menu radial de cristais**; os **workspaces** aparecem como 
 e há um **visualizador de áudio (CAVA)** ao fundo, no estilo do [Cavasik](https://github.com/TheWisker/Cavasik)
 (espectro suave preenchido na barra inferior + um círculo pulsante ao redor da bola).
 
-Esse é o modo **Devil**. `Mod+Ctrl+Return` alterna para o modo **Draco**: bola, cristais e cápsulas
-somem e entra a **Draco Bar** no topo. Por padrão ela é uma **ilha**: uma cápsula pequena, flutuando
-no topo-centro, com **só o relógio**; clicar nela a expande no lugar até a barra completa (~80% da
-largura, translúcida e com sombra, estilo [Noctalia](https://github.com/noctalia-dev/noctalia-shell)),
-com as mesmas funções agrupadas em chips — e as janelas do niri ficam abaixo dela, com gap. Também dá
-para usar o formato **barra** fixa, colada na borda (ajuste em "Formato da Draco Bar").
+Esse é o modo **Devil**. Existem ainda dois modos distintos: **Draco**, com a
+**Draco Bar** completa no topo (~80% da largura, translúcida e com sombra, estilo
+[Noctalia](https://github.com/noctalia-dev/noctalia-shell)), e **Ilha**, uma cápsula
+recolhida no topo-centro com apenas indicadores visuais. A Ilha não torna widgets nem
+popups clicáveis; clique direito abre o launcher embutido. A troca entre Ilha e Draco
+acontece somente com `Ctrl+Space`.
 
 > Tudo é hot-reloaded: salvar qualquer `.qml` recarrega o shell na hora.
 
@@ -34,31 +34,17 @@ para usar o formato **barra** fixa, colada na borda (ajuste em "Formato da Draco
     **clique direito** abre o **seletor de dispositivo** (saída/entrada).
   - **4ª — Bandeja (system tray):** ícones dos apps; **esquerdo** foca a janela, **direito** abre o
     menu do app (menu estilizado no tema).
-- **Modo Draco** (`Mod+Ctrl+Return`, `qs ipc call mode toggle`, ou a janela de configurações):
-  barra no topo por monitor, em dois formatos (ajuste em **"Formato da Draco Bar"**):
-  - **Ilha** (padrão, `dracoStyle: "island"`): cápsula no topo-centro flutuando com só o relógio.
-    **Clique direito** abre o **menu do lançador embutido** (a cápsula cresce no lugar e vira o
-    painel de busca/lista); **clique esquerdo** revela a barra inteira (todos os widgets), e um
-    novo esquerdo recolhe. Clicar fora ou **ESC**
-    fecha o menu/popup aberto ou recolhe a ilha. A largura mínima e a folga do topo ficam em
-    `dracoIslandW`/`dracoIslandMarginTop`, a do menu em `dracoIslandMenuW`/
-    `dracoIslandMenuNotesW`, e a animação em `dracoIslandAnim`.
-    Os indicadores, cápsulas, tray e CAVA são somente visuais; ações e seleção de conteúdo são
-    feitas pelo launcher, usando os comandos `/calendario`, `/mic`, `/fone`, `/rec`, `/steam`,
-    `/discord`, `/vesktop` e `/OpenRP`. Dispositivos de áudio e menus da bandeja aparecem dentro
-    do próprio launcher, com seleção por teclado.
-  - **Barra** (`dracoStyle: "bar"`): barra fixa, colada no topo (ou com `dracoMarginTop`), com todos
-    os widgets à vista.
-
-  Nos dois formatos, **Esquerda:** lançador · relógio · RAM/CPU · temperatura. **Centro:** título da janela
-  ativa do monitor (com ícone do app); sem janela, indicadores dos workspaces. **Direita:** saída,
-  microfone, gravação, lock/idle, configurações e bandeja. Esses elementos não capturam cliques:
-  use o launcher para selecionar a ação e abrir a interface completa do conteúdo. A onda do CAVA
-  também é somente visual. O **popup do YouTube Music**
+ - **Modo Draco** (`qs ipc call mode draco`): barra completa por monitor. Clique nos widgets e
+   popups funciona normalmente: **Esquerda:** lançador · relógio · RAM/CPU · temperatura.
+   **Centro:** título da janela ativa do monitor (com ícone do app); sem janela, indicadores dos workspaces.
+   **Direita:** saída, microfone, gravação, lock/idle, configurações e bandeja. Os widgets
+   e popups são interativos neste modo. A onda do CAVA também abre o **popup do YouTube Music**
   (play/pause, anterior/próxima, seek e volume da aba do YTM no Zen Browser Flatpak). Uma
   ponte local controla a aba que já está aberta — sem duplicar — e só abre uma nova se não houver
   nenhuma; o play também retoma a faixa pausada ou inicia alguma música.
-  O modo fica salvo (`shellMode` no `settings.json`) e o formato da barra em `dracoStyle`.
+  - **Modo Ilha** (`qs ipc call mode island`): cápsula recolhida; seus widgets e popups não
+    são clicáveis. Clique direito abre o launcher embutido. `Ctrl+Space` alterna para o Draco.
+  O modo fica salvo em `shellMode` no `settings.json`.
   Nesse modo, as janelas do niri e as janelas do shell (lançador, configurações, notificações,
   autenticação, menus) ganham cantos arredondados no mesmo raio da barra (`dracoRadius`); dá
   pra desligar só o arredondamento das janelas do niri em "Arredondar também as janelas do niri".
@@ -70,8 +56,8 @@ para usar o formato **barra** fixa, colada na borda (ajuste em "Formato da Draco
 ### 🚀 Lançador próprio
 
 Overlay central no monitor focado (`Mod+D`, cristal do menu, ou `qs ipc call launcher toggle`).
-No **modo ilha** o painel abre **dentro da cápsula** (clique esquerdo ou botão do lançador);
-no modo barra/devil ele abre como janela própria. O **modo** é derivado do que se digita:
+No **modo ilha** o launcher abre dentro da cápsula; no modo Draco/Devil ele abre como
+janela própria. O **modo** é derivado do que se digita:
 
 | Digitar | Modo |
 |---------|------|
@@ -195,9 +181,10 @@ qs                       # inicia o Quickshell carregando ./shell.qml
 pkill quickshell; qs     # reinicia
 ```
 
-Keybinds no `config.kdl` do niri: `Mod+Space` abre o lançador, `Ctrl+Space` expande a ilha
-Draco até virar a barra completa (`spawn "qs" "ipc" "call" "draco" "expand"`) e
-`Mod+Ctrl+Return` alterna os modos Devil/Draco (`spawn "qs" "ipc" "call" "mode" "toggle"`).
+Keybinds no `config.kdl` do niri: `Mod+Space` sempre abre/fecha o lançador
+(`spawn "qs" "ipc" "call" "launcher" "toggle"`), `Ctrl+Space` alterna DracoBar ↔ Ilha
+(`spawn "qs" "ipc" "call" "draco" "toggle"`). O comando `mode toggle` continua
+percorrendo Devil → Ilha → Draco.
 
 Em uso normal o `qs` é lançado pelo niri (`spawn-at-startup "qs"` no `~/.config/niri/config.kdl`);
 ao subir, o próprio `qs` sobe os daemons da sessão (bluetooth, idle-lock) via

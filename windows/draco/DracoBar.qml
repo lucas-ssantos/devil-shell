@@ -16,11 +16,8 @@ import "root:/"                 // Config (raiz)
 // janelas do niri ficarem abaixo dela; o niri ainda soma os `gaps` dele entre a barra e a
 // janela (Config.dracoGap é folga EXTRA).
 //
-// Dois FORMATOS (Config.dracoStyle):
-//   "bar"    = barra fixa, colada no topo (dracoMarginTop), com todos os widgets à vista.
-//   "island" = cápsula pequena no topo-centro, flutuando (dracoIslandMarginTop), com SÓ o
-//              relógio. DIREITO abre o menu do lançador embutido (a cápsula cresce até o
-//              painel); ESQUERDO expande/recolhe a barra inteira no lugar, revelando os chips.
+// O modo `draco` é sempre a barra completa. O modo `island` é somente a cápsula recolhida;
+// seus indicadores não recebem input e um clique esquerdo entra no modo Draco.
 // Os widgets são "chapados" (sem pílula própria) dentro de três chips discretos:
 //   Esquerda: lançador · relógio (popup do calendário) · recursos RAM/CPU (popup do
 //             sistema) · temperatura da CPU (popup de temperaturas)
@@ -31,7 +28,7 @@ import "root:/"                 // Config (raiz)
 //             gravação de tela DESTE monitor · lock/idle (lâmpada) · configurações · bandeja
 //             (esquerdo = foca a janela do app, direito = menu do app)
 // Scroll no fundo da barra troca o workspace deste monitor (wrap 1↔N), como na bola.
-// Só existe (visible) com Config.isDraco; fora disso não reserva espaço nenhum.
+// Só existe (visible) nos modos Draco e Ilha; fora disso não reserva espaço nenhum.
 PanelWindow {
     id: bar
     property var modelData      // a screen (monitor)
@@ -39,12 +36,9 @@ PanelWindow {
     property var levels: []     // níveis do CavaService (mini-visualizador nos vãos da barra)
     property int menuCount: 0   // nº de cristais do modo devil (p/ esperar o afundar deles antes de entrar)
 
-    // ── Formato ILHA (Config.dracoIsland) ──
-    // Recolhida = só a cápsula com o relógio; DIREITO abre o MENU DO LANÇADOR
-    // embutido (a ilha cresce no lugar), ESQUERDO abre a barra inteira (todos os
-    // widgets). O estado não persiste: entrar no draco (ou trocar o formato)
-    // sempre começa recolhido.
-    readonly property bool islandMode: Config.dracoIsland
+    // ── Modo ILHA ──
+    // A ilha é um modo próprio, não uma variação interativa da DracoBar.
+    readonly property bool islandMode: Config.isIsland
     property bool islandExpanded: false   // barra inteira (esquerdo)
     // largura do editor de notas dentro do menu (o LauncherMenu avisa quando entra/sai)
     property bool islandMenuNotesFull: false
@@ -55,7 +49,7 @@ PanelWindow {
     readonly property real topInset: islandMode ? Config.dracoIslandMarginTop : Config.dracoMarginTop
     // os chips só aparecem quando a barra já cresceu quase toda (evita conteúdo
     // transbordando a cápsula durante a expansão)
-    readonly property bool contentReveal: !islandCollapsed && !islandMenuOpen
+    readonly property bool contentReveal: !islandAnimating && !islandCollapsed && !islandMenuOpen
         && (!islandMode || panel.width >= panel.fullW * 0.85)
     // enquanto a ilha está aberta (barra ou menu) ou há popup, a surface cobre a
     // tela inteira p/ capturar o clique FORA da barra. Só depois que a animação
@@ -89,7 +83,7 @@ PanelWindow {
         }
     }
     function beginIslandMorph() {
-        if (!bar.shown || !Config.isDraco) return false
+        if (!bar.shown || (Config.isDevil)) return false
         bar.islandAnimating = true
         bar.islandSettled = false
         islandSettleTimer.restart()
@@ -100,9 +94,7 @@ PanelWindow {
         bar.islandMenuMorphing = true
     }
 
-    // O teclado fica em OnDemand no modo ilha: o clique que abre a ilha já entrega o foco
-    // (é o que permite o ESC). Ao recolher, damos um pulso em None p/ soltar o teclado de
-    // volta pro app focado; depois rearmamos o OnDemand para o próximo clique.
+    // A ilha só captura o teclado enquanto o launcher embutido está aberto.
     property bool islandKeyboardReleasing: false
     Timer {
         id: islandKeyboardReleaseTimer
@@ -171,14 +163,15 @@ PanelWindow {
         target: LauncherService
         function onOpenChanged() {
             if (!LauncherService.open) return
-            if (LauncherService.openScreenName === "" && bar.islandMode && bar.isFocusedMonitor)
+            if (LauncherService.openScreenName === "" && bar.isFocusedMonitor
+                && (Config.isDraco || Config.isIsland))
                 LauncherService.openScreenName = bar.modelData.name
         }
     }
     Connections {
         target: LauncherService
         function onCommandSeqChanged() {
-            if (!bar.isFocusedMonitor || !Config.isDraco) return
+            if (!bar.isFocusedMonitor || (!Config.isDraco && !Config.isIsland)) return
             const command = LauncherService.pendingCommand
             // Conteúdo de widgets e menus não deve sair do LauncherMenu em um
             // PopupWindow solto. A seleção permanece no launcher; somente gravação
@@ -191,8 +184,7 @@ PanelWindow {
         }
     }
     // O atalho global Ctrl+Space chega pelo niri sem saber qual monitor deve agir.
-    // O contador evita depender de foco de teclado na surface da ilha; só a barra do
-    // monitor focado transforma a ilha na barra completa.
+    // O contador permite que a troca DracoBar ↔ Ilha aconteça sem foco na surface.
     Connections {
         target: ModeService
         function onIslandExpandSeqChanged() {
@@ -212,7 +204,9 @@ PanelWindow {
     onIslandModeChanged: {
         bar.setIslandExpanded(false)
         if (LauncherService.open) LauncherService.hide()
-        if (!bar.shown || !Config.isDraco) return
+        if (!bar.shown || Config.isDevil) return
+        // O binding de islandCollapsed já mudou neste ponto; marque o morph
+        // explicitamente para esconder a sombra e sincronizar a captura da surface.
         bar.beginIslandMorph()
     }
 
@@ -223,9 +217,8 @@ PanelWindow {
     // Popup/menu aberto = Exclusive (o ESC e o teclado do menu precisam dele). Modo ilha =
     // OnDemand: só recebe teclado depois de um clique na própria barra (o clique que
     // expande), então o ESC recolhe sem prender o teclado dos apps no uso normal.
-    WlrLayershell.keyboardFocus: (bar.popupOpen || bar.islandMenuOpen || bar.islandExpanded) ? WlrKeyboardFocus.Exclusive
-        : (bar.shown && bar.islandMode && !bar.islandKeyboardReleasing ? WlrKeyboardFocus.OnDemand
-                                                                     : WlrKeyboardFocus.None)
+    WlrLayershell.keyboardFocus: (bar.popupOpen || bar.islandMenuOpen)
+        ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     color: "transparent"
     // a surface vai de ponta a ponta no topo: a barra (fração da largura) fica centralizada
     // dentro dela e a sombra cabe nas laterais/embaixo. Começa na BORDA da tela (sem margem)
@@ -254,26 +247,28 @@ PanelWindow {
         height: bar.captureOutside ? bar.height : Math.round(panel.height)
     }
 
-    // ── Transição de modo (Config.isDraco) ──
-    // Draco liga -> espera a bola/cristais afundarem (Config.modeSinkTotal) e entra deslizando da
-    // borda superior (panel.y). Devil volta -> fecha popups, sai deslizando p/ cima e a janela é
-    // escondida ao fim (dracoSlideMs). Boot já no draco: aparece direto.
+    // ── Transição de modo (Devil ↔ Draco/Ilha) ──
+    // Ao sair do Devil, espera a bola/cristais afundarem e entra pela borda superior.
     property bool shown: false
     property bool entering: false   // sentido do deslize em curso (setado ANTES de `shown`, p/ o easing)
-    Component.onCompleted: if (Config.isDraco) visible = true   // boot já no draco: desliza assim que mapear
+    Component.onCompleted: if (!Config.isDevil) visible = true
     // entrar: mostra a janela e só COMEÇA o deslize quando a surface estiver mapeada de fato
     // (backingWindowVisible) — senão a animação roda no vazio e a barra já aparece no lugar
     Timer { id: enterTimer; interval: Config.modeSinkTotal(bar.menuCount) + 40; onTriggered: bar.visible = true }
     Timer { id: enterStartTimer; interval: 40; onTriggered: { bar.entering = true; bar.shown = true } }
     Timer { id: leaveTimer; interval: Config.dracoSlideMs + 40; onTriggered: bar.visible = false }
-    onBackingWindowVisibleChanged: if (backingWindowVisible && !shown && Config.isDraco) enterStartTimer.restart()
+    onBackingWindowVisibleChanged: if (backingWindowVisible && !shown && !Config.isDevil) enterStartTimer.restart()
     Connections {
         target: Config
-        function onIsDracoChanged() {
-            if (Config.isDraco) {
+        function onShellModeChanged() {
+            if (!Config.isDevil) {
                 leaveTimer.stop()
-                bar.setIslandExpanded(false)   // sempre entra recolhida no modo ilha
-                if (bar.visible && bar.backingWindowVisible) enterStartTimer.restart()   // ainda mapeada (toggle rápido)
+                bar.islandExpanded = false
+                if (Config.isIsland && LauncherService.open) LauncherService.hide()
+                if (bar.visible && bar.backingWindowVisible) {
+                    bar.shown = true
+                    if (Config.isDraco) enterStartTimer.restart()
+                }
                 else enterTimer.restart()
             } else {
                 enterTimer.stop(); enterStartTimer.stop()
@@ -652,29 +647,21 @@ PanelWindow {
         }
         HoverHandler { id: islandHover }
 
-        // scroll no fundo (e nos widgets que não consomem a roda) → workspace deste monitor;
-        // com popup aberto, clique no fundo da barra também fecha tudo. No modo ilha:
-        // direito = menu do lançador; esquerdo = barra inteira.
+        // scroll no fundo (e nos widgets que não consomem a roda) → workspace deste monitor.
+        // Na ilha, a troca de modo é feita somente pelo atalho Ctrl+Space; o botão direito
+        // continua abrindo o launcher embutido.
         MouseArea {
             anchors.fill: parent
-            acceptedButtons: (bar.popupOpen || bar.islandMode) ? (Qt.LeftButton | Qt.RightButton) : Qt.NoButton
-            cursorShape: bar.islandCollapsed ? Qt.PointingHandCursor : Qt.ArrowCursor
-            onWheel: (w) => bar.switchWorkspace(w.angleDelta.y > 0 ? -1 : 1)   // cima = anterior
+            acceptedButtons: bar.popupOpen || bar.islandMode ? (Qt.LeftButton | Qt.RightButton) : Qt.NoButton
+            cursorShape: bar.islandMode ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onWheel: (w) => { if (Config.isDraco) bar.switchWorkspace(w.angleDelta.y > 0 ? -1 : 1) }
             onClicked: (mouse) => {
                 if (bar.popupOpen) {
                     bar.closePopups()
-                    if (bar.islandMenuOpen) bar.closeIslandMenu()
-                    else if (bar.islandMode) bar.setIslandExpanded(false)   // clique fora = recolhe
                     return
                 }
-                if (!bar.islandMode) return
-                if (mouse.button === Qt.LeftButton) {
-                    if (bar.islandMenuOpen) bar.closeIslandMenu()
-                    bar.setIslandExpanded(!bar.islandExpanded)   // esquerdo = barra inteira
-                    return
-                }
-                if (bar.islandExpanded) bar.setIslandExpanded(false)
-                if (!bar.islandMenuOpen) bar.openIslandMenu()       // direito = menu
+                if (bar.islandMode && mouse.button === Qt.RightButton)
+                    bar.toggleIslandMenu()
             }
         }
 
@@ -717,11 +704,11 @@ PanelWindow {
             DracoCapsule {                                   // lançador próprio
                 icon: Config.iconLauncher
                 iconColor: Config.dracoAccent
-                // no modo ilha abre o menu embutido; no modo barra, a janela do lançador
-                active: bar.islandMode ? bar.islandMenuOpen : LauncherService.open
+                // na Ilha abre o painel embutido; no Draco abre a janela própria
+                active: bar.islandMenuOpen || LauncherService.open
                 onClicked: {
                     if (bar.islandMode) bar.toggleIslandMenu()
-                    else LauncherService.toggle()
+                    else if (Config.isDraco) LauncherService.toggle()
                 }
             }
             DracoCapsule {                                   // relógio → calendário
@@ -1031,7 +1018,7 @@ PanelWindow {
         DracoCava {
             id: islandCavaLeft
             visible: opacity > 0.01
-            opacity: panel.islandMusicPlaying && Config.dracoCavaEnabled ? 1 : 0
+            opacity: Config.isDraco && panel.islandMusicPlaying && Config.dracoCavaEnabled ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
             levels: bar.levels
             segment: "left"
@@ -1049,7 +1036,7 @@ PanelWindow {
         DracoCava {
             id: islandCavaRight
             visible: opacity > 0.01
-            opacity: panel.islandMusicPlaying && Config.dracoCavaEnabled ? 1 : 0
+            opacity: Config.isDraco && panel.islandMusicPlaying && Config.dracoCavaEnabled ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
             levels: bar.levels
             segment: "right"

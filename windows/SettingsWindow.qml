@@ -90,8 +90,7 @@ PanelWindow {
         ]},
         { title: "Modo do shell / Barra Draco", subs: [
             { name: "", fields: [
-                { key: "shellMode", label: "Modo (Mod+Ctrl+Return alterna)", ftype: "select", options: ["devil", "draco"] },
-                { key: "dracoStyle", label: "Formato da Draco Bar", ftype: "select", options: ["bar", "island"] }
+                { key: "shellMode", label: "Modo (Devil, Draco ou Ilha)", ftype: "select", options: ["devil", "draco", "island"] }
             ]},
             { name: "Posicionamento", fields: [
                 { key: "dracoBarH", label: "Altura da barra", ftype: "real" },

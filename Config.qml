@@ -246,12 +246,13 @@ Singleton {
     readonly property real   tempPopupW: Settings.get("tempPopupW", 190)
 
 
-    // ── Modo do shell: "devil" (bola + cristais no rodapé) | "draco" (barra no topo) ──
-    // Alternado pelo ModeService (Mod+Ctrl+Return → `qs ipc call mode toggle`) e pela janela
-    // de configurações; persistido no Settings. Cada janela lê isDraco p/ decidir se aparece
-    // (ShellWindow/TopCapsules somem no draco; a DracoBar só existe nele).
-    readonly property string shellMode: Settings.get("shellMode", "devil")
+    // ── Modos do shell ─────────────────────────────────
+    // São três estados independentes: Devil (bola), Draco (barra completa) e Ilha
+    // (cápsula recolhida, sem widgets interativos). O estado fica persistido no Settings.
+    readonly property string shellMode: Settings.get("shellMode", "island")
+    readonly property bool   isDevil: shellMode === "devil"
     readonly property bool   isDraco: shellMode === "draco"
+    readonly property bool   isIsland: shellMode === "island"
     // Raio dos cantos de uma janela do shell (lançador, configurações, notificações, polkit,
     // menus da bandeja/áudio) conforme o modo: no draco TODAS usam o raio da barra
     // (dracoRadius) — o mesmo que o niri aplica às janelas dos apps (window-rule gerada pelo
@@ -266,11 +267,6 @@ Singleton {
     // são "chapados" (sem pílula própria) dentro de três chips discretos (esquerda / centro /
     // direita). Reserva espaço (exclusive zone) p/ as janelas do niri ficarem abaixo — o niri
     // ainda soma os `gaps` dele entre a barra e a janela; dracoGap é folga EXTRA além disso.
-    // Formato: "bar" = barra fixa; "island" = cápsula pequena no topo-centro com só o relógio
-    // que, ao ser clicada com o ESQUERDO, abre o menu do lançador embutido; com o DIREITO,
-    // expande no lugar e mostra a barra inteira (ver DracoBar).
-    readonly property string dracoStyle: Settings.get("dracoStyle", "island")
-    readonly property bool   dracoIsland: dracoStyle === "island"
     readonly property real   dracoBarH: Settings.get("dracoBarH", 30)              // altura da barra
     readonly property real   dracoWidthFrac: Settings.get("dracoWidthFrac", 0.8)   // fração da largura da tela (centralizada)
     readonly property real   dracoMarginTop: Settings.get("dracoMarginTop", 0)     // folga do topo (0 = colada; > 0 arredonda também em cima)

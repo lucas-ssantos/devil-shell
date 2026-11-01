@@ -13,7 +13,7 @@ PanelWindow {
     property var niri   // NiriService, p/ achar o monitor focado
 
     // no draco-ilha o menu é embutido na barra; a janela só serve ao modo barra/devil
-    readonly property bool enabledLauncher: !(Config.isDraco && Config.dracoIsland)
+    readonly property bool enabledLauncher: !Config.isIsland
 
     // ── Animação de abrir/fechar ────────────────────────
     // `reveal` anima 0↔1 seguindo LauncherService.open; a janela só some de fato

@@ -1,16 +1,14 @@
 pragma Singleton
 import Quickshell
 import Quickshell.Io
-import "root:/"   // Config (shellMode/isDraco efetivos)
+import "root:/"   // Config (os três modos efetivos)
 
-// Modo do shell (singleton): "devil" (bola + escadaria de cristais no rodapé, o visual
-// clássico) ou "draco" (só uma barra flutuante no topo, estilo Noctalia — ver
-// windows/draco/DracoBar.qml). O modo fica persistido no Settings ("shellMode") — sobrevive a
-// reload/reboot — e cada janela decide sozinha se aparece lendo Config.isDraco
-// (ShellWindow/TopCapsules somem no draco; a DracoBar só existe nele).
+// Modo do shell (singleton): "devil" (bola), "draco" (barra completa) ou "island"
+// (cápsula recolhida). O modo fica persistido no Settings e as janelas não inferem mais
+// um modo a partir do formato da barra.
 //
-// Troca pelo teclado: keybind do niri → `qs ipc call mode toggle`
-//   Mod+Ctrl+Return { spawn "qs" "ipc" "call" "mode" "toggle"; }   (config.kdl)
+// Troca pelo teclado: `mode toggle` percorre os três estados. `draco expand` entra
+// diretamente na barra a partir da ilha.
 // Também pela janela de configurações (grupo "Modo do shell / Barra Draco").
 // ⚠️ nomes das funções IPC evitam subcomandos do CLI (`show`, `set`… — ver LauncherService).
 Singleton {
@@ -20,17 +18,23 @@ Singleton {
     readonly property bool draco: Config.isDraco
 
     function setMode(m) {
-        if (m !== "devil" && m !== "draco") return
+        if (m !== "devil" && m !== "draco" && m !== "island") return
         Settings.set("shellMode", m)   // mesma pasta (services): sem import
     }
-    function toggle() { setMode(draco ? "devil" : "draco") }
+    function toggle() {
+        if (Config.isDevil) setMode("island")
+        else if (Config.isIsland) setMode("draco")
+        else setMode("devil")
+    }
 
-    // ── Controle da DracoBar (ilha → barra) por atalho/IPC ──
+    // ── Controle DracoBar ↔ Ilha por atalho/IPC ──
     // A barra de cada monitor observa estes contadores; só a do monitor focado age.
     property int islandExpandSeq: 0
     property int islandToggleSeq: 0
-    function expandIsland() { islandExpandSeq++ }
-    function toggleIsland() { islandToggleSeq++ }
+    function toggleIsland() {
+        setMode(Config.isDraco ? "island" : "draco")
+        islandToggleSeq++
+    }
 
     // No-op: o shell.qml chama isto no boot só p/ instanciar o singleton (lazy) —
     // sem isso o IpcHandler abaixo não existe até alguém tocar em ModeService.
@@ -41,6 +45,7 @@ Singleton {
         function toggle(): void { svc.toggle() }
         function devil(): void  { svc.setMode("devil") }
         function draco(): void  { svc.setMode("draco") }
+        function island(): void { svc.setMode("island") }
         function current(): string { return svc.mode }
     }
 
@@ -48,6 +53,6 @@ Singleton {
     IpcHandler {
         target: "draco"
         function toggle(): void { svc.toggleIsland() }
-        function expand(): void { svc.expandIsland() }
+        function expand(): void { svc.toggleIsland() }
     }
 }
