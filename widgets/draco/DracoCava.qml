@@ -15,6 +15,7 @@ Item {
     id: viz
     property var levels: []
     property string segment: "full"   // "left" | "right" | "full"
+    property bool interactive: false
     signal clicked()
 
     // não repinta invisível (modo devil); ao reaparecer, pinta 1x
@@ -105,6 +106,7 @@ Item {
 
         MouseArea {
             anchors.fill: parent
+            enabled: viz.interactive
             acceptedButtons: Qt.LeftButton
             cursorShape: Qt.PointingHandCursor
             onClicked: viz.clicked()

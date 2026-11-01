@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Services.Pipewire
 import QtQuick
 import "root:/services"   // LauncherService
 import "root:/themes"     // Theme
@@ -51,6 +52,14 @@ Item {
     // ilha: menu com 62,5% da altura natural (50% + 25%, calculada com a lista cheia); a
     // janela própria não tem teto. Ver effectiveMaxContentHeight/listMaxHeight.
     property bool compactHeight: false
+    property var trayTarget: null
+    property var trayMenuStack: []
+    property var trayMenu: null
+    property date calendarDate: new Date()
+    QsMenuOpener {
+        id: panelTrayOpener
+        menu: menu.trayMenu
+    }
     // altura de tudo MENOS a lista (busca, separadores, rodapé, editor…), já com
     // os espaçamentos do Column. NÃO pode ler list.height (evita binding loop).
     readonly property real chromeHeight: {
@@ -96,6 +105,7 @@ Item {
     // ── Modo derivado do texto ──────────────────────────
     readonly property string query: input.text
     readonly property string mode: {
+        if (LauncherService.panel !== "") return "panel"
         const q = query
         if (q.length > 0 && q[0] === "=") return "calc"
         if (q === "/dir" || q.indexOf("/dir ") === 0) return "files"
@@ -200,6 +210,7 @@ Item {
 
     // ── Resultados (kind: header|app|cmd|dir|file|proc|calc) ──
     readonly property var results: {
+        if (mode === "panel") return panelResults()
         if (mode === "apps")  return appResults(modeArg)
         if (mode === "cmds")  return cmdResults(modeArg)
         if (mode === "calc")  return calcResults(modeArg)
@@ -209,6 +220,88 @@ Item {
         if (mode === "color") return colorResults(modeArg)
         if (mode === "theme") return themeResults(modeArg)
         return []
+    }
+
+    readonly property var audioDevices: {
+        const all = Pipewire.nodes.values
+        const sink = query.indexOf("/fone") === 0
+        const out = []
+        for (let i = 0; i < all.length; i++) {
+            const n = all[i]
+            if (n.isStream) continue
+            if (sink && n.isSink) out.push(n)
+            else if (!sink && !n.isSink && (n.name || "").toLowerCase().indexOf("monitor") < 0)
+                out.push(n)
+        }
+        return out
+    }
+    function panelResults() {
+        if (LauncherService.panel === "audio") {
+            const current = query.indexOf("/fone") === 0
+                ? Pipewire.defaultAudioSink : Pipewire.defaultAudioSource
+            return audioDevices.map(n => ({
+                kind: "audioDevice",
+                name: n.description || n.nickname || n.name || "?",
+                sub: n === current ? "atual" : "",
+                device: n
+            }))
+        }
+        if (LauncherService.panel === "calendar") {
+            const d = menu.calendarDate
+            const out = [
+                { kind: "calendarNav", glyph: "‹", name: "Mês anterior", action: "prev" },
+                { kind: "panelAction", glyph: "",
+                  name: d.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }),
+                  sub: "calendário selecionado pelo launcher" },
+                { kind: "calendarNav", glyph: "›", name: "Próximo mês", action: "next" }
+            ]
+            const days = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
+            for (let day = 1; day <= days; day++)
+                out.push({ kind: "panelAction", glyph: "·", name: "" + day,
+                           sub: day === new Date().getDate()
+                               && d.getMonth() === new Date().getMonth()
+                               && d.getFullYear() === new Date().getFullYear()
+                               ? "hoje" : "" })
+            return out
+        }
+        if (LauncherService.panel === "tray") {
+            const out = []
+            if (trayMenuStack.length > 0)
+                out.push({ kind: "trayBack", name: "‹  Voltar", sub: "voltar ao menu anterior" })
+            const entries = panelTrayOpener.children ? panelTrayOpener.children.values : []
+            for (let i = 0; i < entries.length; i++) {
+                const e = entries[i]
+                out.push({
+                    kind: e.isSeparator ? "header" : "trayEntry",
+                    name: e.isSeparator ? "" : (e.text || ""),
+                    sub: e.isSeparator ? "" : (e.hasChildren ? "submenu ›" : ""),
+                    entry: e,
+                    glyph: e.hasChildren ? "›" : "•"
+                })
+            }
+            return out
+        }
+        return []
+    }
+    function openTrayPanel(name) {
+        const wanted = name.toLowerCase()
+        const items = SystemTray.items.values
+        for (let i = 0; i < items.length; i++) {
+            const item = items[i]
+            const text = ((item.id || "") + " " + (item.title || "") + " "
+                         + (item.tooltip || "")).toLowerCase()
+            if (text.indexOf(wanted) < 0) continue
+            if (!item.menu) {
+                LauncherService.setCommandStatus("O aplicativo está aberto, mas não oferece menu.")
+                return
+            }
+            trayTarget = item
+            trayMenuStack = []
+            trayMenu = item.menu
+            LauncherService.openPanel("tray")
+            return
+        }
+        LauncherService.setCommandStatus("Aplicativo não está aberto na bandeja.")
     }
 
     function appItem(a) {
@@ -457,6 +550,34 @@ Item {
         if (!it || it.kind === "header") return
         if (it.kind === "app") {
             LauncherService.launchApp(it.entry)
+        } else if (it.kind === "audioDevice") {
+            if (query.indexOf("/fone") === 0)
+                Pipewire.preferredDefaultAudioSink = it.device
+            else
+                Pipewire.preferredDefaultAudioSource = it.device
+            LauncherService.closePanel()
+            LauncherService.hide()
+        } else if (it.kind === "panelAction") {
+            LauncherService.closePanel()
+        } else if (it.kind === "calendarNav") {
+            const delta = it.action === "prev" ? -1 : 1
+            calendarDate = new Date(calendarDate.getFullYear(),
+                                    calendarDate.getMonth() + delta, 1)
+        } else if (it.kind === "trayBack") {
+            if (trayMenuStack.length > 0) {
+                trayMenu = trayMenuStack[trayMenuStack.length - 1]
+                trayMenuStack = trayMenuStack.slice(0, -1)
+            }
+        } else if (it.kind === "trayEntry") {
+            if (!it.entry.enabled) return
+            if (it.entry.hasChildren) {
+                trayMenuStack = trayMenuStack.concat([trayMenu])
+                trayMenu = it.entry
+            } else {
+                it.entry.triggered()
+                LauncherService.closePanel()
+                LauncherService.hide()
+            }
         } else if (it.kind === "cmd") {
             if (it.complete) setQuery(it.cmd + " ")             // entra no modo
             else if (it.cmd === "/bg") LauncherService.launchWallpaperManager()
@@ -467,8 +588,30 @@ Item {
             else if (it.cmd === "/poweroff") LauncherService.poweroff()
             else if (["/cal", "/mic", "/fone", "/rec", "/steam", "/discord",
                       "/vesktop", "/OpenRP"].indexOf(it.cmd) >= 0) {
-                LauncherService.requestCommand(it.cmd)
-                LauncherService.hide()
+                if (it.cmd === "/mic" || it.cmd === "/fone") {
+                    LauncherService.openPanel("audio")
+                    setQuery(it.cmd + " ")
+                } else if (it.cmd === "/cal") {
+                    calendarDate = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
+                    LauncherService.openPanel("calendar")
+                    setQuery(it.cmd + " ")
+                } else if (it.cmd === "/steam") {
+                    openTrayPanel("steam")
+                    setQuery(it.cmd + " ")
+                } else if (it.cmd === "/discord") {
+                    openTrayPanel("discord")
+                    setQuery(it.cmd + " ")
+                } else if (it.cmd === "/vesktop") {
+                    openTrayPanel("vesktop")
+                    setQuery(it.cmd + " ")
+                } else if (it.cmd === "/OpenRP") {
+                    openTrayPanel("openrp")
+                    setQuery(it.cmd + " ")
+                } else {
+                    LauncherService.requestCommand(it.cmd)
+                    setQuery(it.cmd + " ")
+                }
+                Qt.callLater(() => input.forceActiveFocus())
             }
         } else if (it.kind === "dir") {
             if (it.up) LauncherService.dirUp()
@@ -530,8 +673,13 @@ Item {
             input.text = ""
         }
         input.cursorPosition = input.text.length
+        LauncherService.setCommandStatus("")
         LauncherService.cwd = ""
         LauncherService.files = []
+        LauncherService.closePanel()
+        trayTarget = null
+        trayMenuStack = []
+        trayMenu = null
         procExpanded = ({})
         input.forceActiveFocus()
     }
@@ -610,6 +758,8 @@ Item {
         return n
     }
     readonly property string hintText: {
+        if (LauncherService.commandStatus !== "") return LauncherService.commandStatus
+        if (mode === "panel") return "↑↓ navegar · Enter selecionar · ESC voltar"
         if (mode === "apps")  return "↑↓ navegar · Enter abrir · “/” comandos · “=” calculadora"
         if (mode === "cmds")  return "Enter escolhe o comando"
         if (mode === "files") return "Enter abre no VLC / entra na pasta · Backspace sobe · digite p/ filtrar"

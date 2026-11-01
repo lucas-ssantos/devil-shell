@@ -245,14 +245,13 @@ shell / Barra Draco" da SettingsWindow também troca.
   fundo no hover/popup aberto) dentro de três chips (`dracoCapsuleBg` @ `dracoChipOpacity`,
   `component Chip` inline na DracoBar). Três blocos: esquerda (lançador, relógio →
   CalendarPopup, RAM+CPU → RamPopup, temperatura → TempPopup), centro (título da janela ATIVA deste
-  monitor com ícone do app via `DesktopEntries.heuristicLookup`; sem janela, cápsulas dos workspaces —
-  mín. `dracoWsMin`, fantasmas só visuais; clique troca) e direita (saída/mic: esquerdo mudo, scroll
-  volume, direito AudioDevices; gravação DESTE monitor; lâmpada do idle; engrenagem; bandeja: esquerdo
-  foca a janela, direito TrayMenu). Scroll no fundo da barra troca workspace (wrap 1↔N). Clique na onda
-  do CAVA (`DracoCava`) abre/fecha o `YouTubeMusicPopup` (`toggleYtmPopup`). A DracoCapsule
-  tem ícone/imagem + texto, 2º par opcional e sinais clicked/rightClicked/wheel (sem `wheelEnabled` a
-  roda passa p/ o fundo). Aqui a interação é por MouseArea por widget (layout estático) — o hit-test
-  geométrico é só da ShellWindow.
+  monitor com ícone do app via `DesktopEntries.heuristicLookup`; sem janela, indicadores dos workspaces)
+  e direita (saída/mic, gravação, idle, engrenagem e bandeja). Widgets, cápsulas, workspaces, tray e
+  CAVA são somente visuais e não capturam cliques; toda seleção passa pelo `LauncherMenu`, usando
+  `/cal`, `/mic`, `/fone`, `/rec`, `/steam`, `/discord`, `/vesktop` e `/OpenRP`. A DracoCapsule
+  mantém os sinais clicked/rightClicked/wheel para compatibilidade, mas a interação fica desativada
+  por padrão. O fundo da ilha continua aceitando clique direito para abrir o launcher e esquerdo para
+  expandir a barra.
 - Os popups são REUTILIZADOS: `CalendarPopup/TempPopup/RamPopup` ganharam `floating: true` (cartão solto
   abaixo da barra com `dracoPopupGap`, 4 cantos `dracoRadius`, borda, fundo `dracoBg`) e
   `TrayMenu/AudioDevices` ganharam `below: true` (abrem ABAIXO do ponto em vez de acima). O anchor

@@ -17,7 +17,8 @@ Rectangle {
     property color  textColor: Config.dracoText
     property real   iconOpacity: 1.0
     property bool   active: false       // destaque fixo (ex.: popup aberto)
-    property bool   wheelEnabled: false // consome o scroll (senão passa p/ a barra: troca de workspace)
+    property bool interactive: false  // widgets são indicadores; ações passam pelo launcher
+    property bool wheelEnabled: false // consome o scroll (senão passa p/ a barra: troca de workspace)
     property real   labelMaxW: 0        // > 0 = corta o texto com "…" nessa largura
     signal clicked()
     signal rightClicked()
@@ -96,6 +97,7 @@ Rectangle {
     MouseArea {
         id: ma
         anchors.fill: parent
+        enabled: cap.interactive
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor

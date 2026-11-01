@@ -43,16 +43,19 @@ para usar o formato **barra** fixa, colada na borda (ajuste em "Formato da Draco
     fecha o menu/popup aberto ou recolhe a ilha. A largura mínima e a folga do topo ficam em
     `dracoIslandW`/`dracoIslandMarginTop`, a do menu em `dracoIslandMenuW`/
     `dracoIslandMenuNotesW`, e a animação em `dracoIslandAnim`.
+    Os indicadores, cápsulas, tray e CAVA são somente visuais; ações e seleção de conteúdo são
+    feitas pelo launcher, usando os comandos `/cal`, `/mic`, `/fone`, `/rec`, `/steam`,
+    `/discord`, `/vesktop` e `/OpenRP`. Dispositivos de áudio e menus da bandeja aparecem dentro
+    do próprio launcher, com seleção por teclado.
   - **Barra** (`dracoStyle: "bar"`): barra fixa, colada no topo (ou com `dracoMarginTop`), com todos
     os widgets à vista.
 
-  Nos dois formatos, **Esquerda:** lançador · relógio (popup do calendário) ·
-  RAM/CPU (popup do sistema) · temperatura (popup de temperaturas). **Centro:** título da janela
-  ativa do monitor (com ícone do app); sem janela, cápsulas dos workspaces (clique troca).
-  **Direita:** saída e microfone (esquerdo = mudo, scroll = volume, direito = dispositivos) ·
-  gravação de tela · lock/idle · configurações (direito = tradutor) · bandeja (esquerdo foca, direito abre o menu).
-  Scroll no fundo da barra troca o workspace. Clique na onda do CAVA abre o **popup do YouTube
-  Music** (play/pause, anterior/próxima, seek e volume da aba do YTM no Zen Browser Flatpak). Uma
+  Nos dois formatos, **Esquerda:** lançador · relógio · RAM/CPU · temperatura. **Centro:** título da janela
+  ativa do monitor (com ícone do app); sem janela, indicadores dos workspaces. **Direita:** saída,
+  microfone, gravação, lock/idle, configurações e bandeja. Esses elementos não capturam cliques:
+  use o launcher para selecionar a ação e abrir a interface completa do conteúdo. A onda do CAVA
+  também é somente visual. O **popup do YouTube Music**
+  (play/pause, anterior/próxima, seek e volume da aba do YTM no Zen Browser Flatpak). Uma
   ponte local controla a aba que já está aberta — sem duplicar — e só abre uma nova se não houver
   nenhuma; o play também retoma a faixa pausada ou inicia alguma música.
   O modo fica salvo (`shellMode` no `settings.json`) e o formato da barra em `dracoStyle`.

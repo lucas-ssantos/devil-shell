@@ -180,14 +180,14 @@ PanelWindow {
         function onCommandSeqChanged() {
             if (!bar.isFocusedMonitor || !Config.isDraco) return
             const command = LauncherService.pendingCommand
-            if (command === "/cal") bar.togglePopup(calendarPopup)
-            else if (command === "/mic") bar.toggleDevices("source")
-            else if (command === "/fone") bar.toggleDevices("sink")
-            else if (command === "/rec") CaptureService.toggleRecording(bar.modelData.name)
-            else if (command === "/steam") bar.openTrayCommand(["steam"])
-            else if (command === "/discord") bar.openTrayCommand(["discord"])
-            else if (command === "/vesktop") bar.openTrayCommand(["vesktop"])
-            else if (command === "/OpenRP") bar.openTrayCommand(["openrp"])
+            // Conteúdo de widgets e menus não deve sair do LauncherMenu em um
+            // PopupWindow solto. A seleção permanece no launcher; somente gravação
+            // é uma ação sem popup.
+            if (command === "/rec") {
+                CaptureService.toggleRecording(bar.modelData.name)
+                LauncherService.setCommandStatus(CaptureService.recording
+                    ? "Gravação iniciada" : "Gravação parada")
+            }
         }
     }
     // O atalho global Ctrl+Space chega pelo niri sem saber qual monitor deve agir.
@@ -799,6 +799,7 @@ PanelWindow {
                         MouseArea {
                             id: pillMA
                             anchors.fill: parent
+                            enabled: false
                             hoverEnabled: true
                             cursorShape: pill.ghost ? Qt.ArrowCursor : Qt.PointingHandCursor
                             onClicked: if (!pill.ghost && bar.niri) bar.niri.focusWorkspaceOn(bar.modelData.name, pill.modelData.index)
@@ -891,6 +892,7 @@ PanelWindow {
                         }
                         MouseArea {
                             anchors.fill: parent
+                            enabled: false
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
                             onClicked: (mouse) => {

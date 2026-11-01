@@ -30,6 +30,8 @@ Singleton {
     property int focusInputSeq: 0
     property int commandSeq: 0
     property string pendingCommand: ""
+    property string commandStatus: ""
+    property string panel: ""
     // monitor que pediu o menu (nome do output). Vazio = ainda não reivindicado:
     // no modo ilha, a barra do monitor focado assume (ver DracoBar).
     property string openScreenName: ""
@@ -46,6 +48,16 @@ Singleton {
     function requestCommand(command) {
         pendingCommand = command
         commandSeq++
+    }
+    function setCommandStatus(text) {
+        commandStatus = text
+    }
+    function openPanel(name) {
+        panel = name
+        commandStatus = ""
+    }
+    function closePanel() {
+        panel = ""
     }
     function toggle(screenName) {
         // mesmo monitor (ou sem monitor definido) = fecha; outro monitor = move o menu
