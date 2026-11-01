@@ -46,7 +46,49 @@ Item {
     property bool handledOpen: false
     // altura natural do painel (usada pela ilha p/ crescer até o tamanho do menu)
     readonly property real contentHeight: col.height + 24
-    // largura preferida (a ilha usa p/ animar; a janela usa direto)
+    // ilha: menu com METADE da altura natural (calculada com a lista cheia); a
+    // janela própria não tem teto. Ver effectiveMaxContentHeight/listMaxHeight.
+    property bool compactHeight: false
+    // altura de tudo MENOS a lista (busca, separadores, rodapé, editor…), já com
+    // os espaçamentos do Column. NÃO pode ler list.height (evita binding loop).
+    readonly property real chromeHeight: {
+        let h = 0, n = 0
+        for (let i = 0; i < col.children.length; i++) {
+            const c = col.children[i]
+            if (!c.visible) continue
+            if (c !== list) h += c.height   // a lista entra só na contagem do espaçamento
+            n++
+        }
+        return h + Math.max(0, n - 1) * col.spacing
+    }
+    // o mesmo, mas com o editor/revisão de notas no tamanho NATURAL (sem o corte
+    // do teto) p/ o teto não depender de si mesmo
+    readonly property real naturalChromeHeight: {
+        let h = 0, n = 0
+        for (let i = 0; i < col.children.length; i++) {
+            const c = col.children[i]
+            if (!c.visible) continue
+            if (c === notesEditorBox)
+                h += edHeader.height + 8 + Config.launcherNotesEditorH + 8 + edHint.height
+            else if (c === notesReviewBox)
+                h += rvHead.height + 6 + rvSub.height + 8
+                   + Math.min(Config.launcherNotesEditorH, 240) + 10 + rvBtns.height
+            else if (c !== list)
+                h += c.height
+            n++
+        }
+        return h + Math.max(0, n - 1) * col.spacing
+    }
+    // teto do menu embutido: metade da altura máxima natural (lista cheia). 0 =
+    // sem teto (janela própria). Estável enquanto se digita (não segue o filtro).
+    readonly property real effectiveMaxContentHeight: compactHeight
+        ? Math.round((naturalChromeHeight + (list.visible ? Config.launcherListMaxH : 0) + 24) / 2)
+        : 0
+    // teto da lista p/ o conteúdo inteiro caber no teto do menu
+    readonly property real listMaxHeight: effectiveMaxContentHeight > 0
+        ? Math.max(32, effectiveMaxContentHeight - 24 - chromeHeight)
+        : Config.launcherListMaxH
+    // largura preferida da janela própria (a ilha usa Config.dracoIslandMenu*)
     readonly property real preferredWidth: notesFull ? Config.launcherNotesW : Config.launcherW
 
     // ── Modo derivado do texto ──────────────────────────
@@ -835,7 +877,8 @@ Item {
                 visible: !menu.notesFull
                 width: col.width
                 // altura acompanha o conteúdo até o teto; vazio mantém espaço p/ o aviso
-                height: Math.min(Math.max(contentHeight, menu.resultCount === 0 ? 64 : 0), Config.launcherListMaxH)
+                height: Math.min(Math.max(contentHeight, menu.resultCount === 0 ? 64 : 0),
+                                 menu.listMaxHeight)
                 // anima o crescer/encolher conforme o filtro muda (o painel acompanha via col);
                 // desligado durante o abrir/fechar p/ não brigar com o reveal (reset do campo)
                 Behavior on height {
@@ -1155,7 +1198,11 @@ Item {
                     anchors.top: edHeader.bottom
                     anchors.topMargin: 8
                     width: parent.width
-                    height: Config.launcherNotesEditorH
+                    // ilha: encolhe a área de edição p/ o menu caber no teto (metade)
+                    height: menu.effectiveMaxContentHeight > 0
+                        ? Math.max(80, menu.effectiveMaxContentHeight - 24
+                                   - (edHeader.height + 8 + 8 + edHint.height))
+                        : Config.launcherNotesEditorH
                     radius: 8
                     color: Theme.surface0
                     border.color: Config.launcherBorder
@@ -1323,7 +1370,11 @@ Item {
                     id: rvFrame
                     anchors.top: rvSub.bottom; anchors.topMargin: 8
                     width: parent.width
-                    height: Math.min(Config.launcherNotesEditorH, 240)
+                    // ilha: mesma ideia do editor — a prévia encolhe p/ caber no teto
+                    height: menu.effectiveMaxContentHeight > 0
+                        ? Math.max(24, menu.effectiveMaxContentHeight - 24
+                                   - (rvHead.height + 6 + rvSub.height + 8 + 10 + rvBtns.height))
+                        : Math.min(Config.launcherNotesEditorH, 240)
                     radius: 8
                     color: Theme.surface0
                     border.color: Config.launcherBorder

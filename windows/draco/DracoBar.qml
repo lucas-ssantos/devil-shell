@@ -458,7 +458,7 @@ PanelWindow {
         readonly property real islandW: Math.min(fullW,
             Math.max(Config.dracoIslandW, islandClockText.implicitWidth + 2 * Config.dracoCapsulePad))
         readonly property real menuW: Math.min(bar.width - 80,
-            bar.islandMenuNotesFull ? Config.launcherNotesW : Config.launcherW)
+            bar.islandMenuNotesFull ? Config.dracoIslandMenuNotesW : Config.dracoIslandMenuW)
         width: bar.islandMenuOpen ? menuW : (bar.islandCollapsed ? islandW : fullW)
         x: Math.round((bar.width - width) / 2)
         // altura: barra/ilha = dracoBarH; menu = altura natural do conteúdo do launcher
@@ -884,6 +884,7 @@ PanelWindow {
             // cápsula; durante o morph de fechamento continua visível p/ o fade do conteúdo
             visible: bar.islandMenuOpen || bar.islandMenuMorphing
             embedded: true
+            compactHeight: true   // metade da largura (Config.dracoIslandMenu*) e da altura
             active: bar.islandMenuOpen
             reveal: bar.islandMenuContentReveal ? 1 : 0
             onNotesFullChanged: bar.islandMenuNotesFull = notesFull

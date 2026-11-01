@@ -222,11 +222,14 @@ shell / Barra Draco" da SettingsWindow também troca.
   [LauncherMenu.qml](menus/LauncherMenu.qml)); **direito** abre a barra inteira
   (`islandExpanded = true`), que revela os três chips e o CAVA por `contentReveal` quando a largura
   animada passa de ~85% da barra final (evita conteúdo transbordando durante a expansão). No menu a
-  largura vai de `dracoIslandW`/relógio até `Config.launcherW` (ou `launcherNotesW` no editor de
-  notas) e a altura cresce até `LauncherMenu.contentHeight` via `State`/`Transition`; os cantos viram
-  pílula recolhida / `dracoRadius` na barra / raio do lançador no menu, animados por
-  `dracoIslandAnim`. No formato ilha a barra flutua `dracoIslandMarginTop` (8) do topo, inclusive
-  aberta; no formato barra vale `dracoMarginTop` (0 = colada; > 0 arredonda também em cima).
+  largura vai de `dracoIslandW`/relógio até `Config.dracoIslandMenuW` (ou
+  `dracoIslandMenuNotesW` no editor de notas) e a altura cresce até
+  `LauncherMenu.effectiveMaxContentHeight` — **metade** da altura natural com a lista cheia — via
+  `State`/`Transition`; a lista e o editor de notas encolhem para caber nesse teto
+  (`LauncherMenu.compactHeight`). Os cantos viram pílula recolhida / `dracoRadius` na barra / raio
+  do lançador no menu, animados por `dracoIslandAnim`. No formato ilha a barra flutua
+  `dracoIslandMarginTop` (8) do topo, inclusive aberta; no formato barra vale `dracoMarginTop`
+  (0 = colada; > 0 arredonda também em cima).
   Clicar FORA ou ESC fecha o menu/popup aberto e, sem nada aberto, recolhe a ilha. A surface só
   cresce até a tela toda (`captureOutside`) DEPOIS que a animação termina (`islandSettled`) p/ não
   compositar uma surface de tela cheia durante a animação; durante o morph do menu ela já fica cheia
@@ -400,7 +403,9 @@ init — `Settings` não toca `Theme`/`ThemeExport` na construção, só em time
 ### Lançador próprio (cristal "Lançador" / Mod+D)
 [LauncherService.qml](services/LauncherService.qml) tem a lógica (não-visual);
 [menus/LauncherMenu.qml](menus/LauncherMenu.qml) é a view reutilizável (busca/lista/modos),
-usada de dois jeitos: `embedded: true` dentro da ilha da DracoBar (o corpo da ilha é o cartão) e
+usada de dois jeitos: `embedded: true` dentro da ilha da DracoBar (o corpo da ilha é o cartão,
+`compactHeight: true` limita a altura à metade da natural e a largura vem de
+`Config.dracoIslandMenuW`/`dracoIslandMenuNotesW`, também metade do painel padrão) e
 `embedded: false` na [LauncherWindow.qml](windows/LauncherWindow.qml), um `PanelWindow` fino
 (overlay no monitor focado, mesmo padrão da SettingsWindow) que fica DESATIVADO no modo ilha
 (`enabledLauncher = !(Config.isDraco && Config.dracoIsland)`). Abertura é por `LauncherService.open`
