@@ -55,6 +55,8 @@ Item {
     property var trayTarget: null
     property var trayMenuStack: []
     property var trayMenu: null
+    property int trayRefreshSeq: 0
+    property bool trayLoading: false
     property date calendarDate: new Date()
     readonly property var monthNames: ["Janeiro", "Fevereiro", "Março", "Abril", "Maio",
         "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"]
@@ -292,10 +294,13 @@ Item {
             return out
         }
         if (LauncherService.panel === "tray") {
+            trayRefreshSeq
             const out = []
             if (trayMenuStack.length > 0)
                 out.push({ kind: "trayBack", name: "‹  Voltar", sub: "voltar ao menu anterior" })
             const entries = panelTrayOpener.children ? panelTrayOpener.children.values : []
+            if (entries.length === 0 && trayLoading)
+                return [{ kind: "trayLoading", name: "Carregando menu…", sub: "aguarde as opções da bandeja" }]
             for (let i = 0; i < entries.length; i++) {
                 const e = entries[i]
                 out.push({
@@ -324,13 +329,21 @@ Item {
             }
             trayTarget = item
             trayMenuStack = []
+            trayLoading = true
             trayMenu = item.menu
             LauncherService.openPanel("tray")
             return
         }
         LauncherService.setCommandStatus("Aplicativo não está aberto na bandeja.")
     }
-
+    function commandFromQuery() {
+        const q = query.trim().toLowerCase()
+        for (let i = 0; i < commands.length; i++) {
+            if (commands[i].cmd.toLowerCase() === q)
+                return commands[i].cmd
+        }
+        return ""
+    }
     function appItem(a) {
         return { kind: "app", name: a.name, sub: a.comment || a.genericName || "",
                  icon: Quickshell.iconPath(a.icon, true), entry: a }
@@ -381,7 +394,8 @@ Item {
     function cmdResults(q) {
         const ql = q.trim().toLowerCase()
         return commands
-            .filter(c => ql === "" || c.cmd.substring(1).indexOf(ql) === 0 || c.name.toLowerCase().indexOf(ql) >= 0)
+            .filter(c => ql === "" || c.cmd.toLowerCase().substring(1).indexOf(ql) === 0
+                         || c.name.toLowerCase().indexOf(ql) >= 0)
             .map(c => ({ kind: "cmd", name: c.name, sub: c.cmd + " — " + c.desc,
                          glyph: c.glyph, cmd: c.cmd, complete: c.complete }))
     }
@@ -599,12 +613,16 @@ Item {
             if (trayMenuStack.length > 0) {
                 trayMenu = trayMenuStack[trayMenuStack.length - 1]
                 trayMenuStack = trayMenuStack.slice(0, -1)
+                trayLoading = true
             }
+        } else if (it.kind === "trayLoading") {
+            return
         } else if (it.kind === "trayEntry") {
             if (!it.entry.enabled) return
             if (it.entry.hasChildren) {
                 trayMenuStack = trayMenuStack.concat([trayMenu])
                 trayMenu = it.entry
+                trayLoading = true
             } else {
                 it.entry.triggered()
                 LauncherService.closePanel()
@@ -712,6 +730,7 @@ Item {
         trayTarget = null
         trayMenuStack = []
         trayMenu = null
+        trayLoading = false
         procExpanded = ({})
         input.forceActiveFocus()
     }
@@ -745,6 +764,17 @@ Item {
         function onFocusInputSeqChanged() {
             if (menu.active && menu.isOpen && !menu.notesFull)
                 Qt.callLater(() => input.forceActiveFocus())
+        }
+    }
+    Connections {
+        target: panelTrayOpener
+        function onChildrenChanged() {
+            menu.trayLoading = false
+            menu.trayRefreshSeq++
+            Qt.callLater(() => {
+                if (menu.mode === "panel" && LauncherService.panel === "tray")
+                    menu.selIndex = menu.selectableIndex(0, 1)
+            })
         }
     }
     // entrar no modo /dir pela 1ª vez carrega o $HOME; /proc liga o refresh (Timer)
@@ -905,7 +935,12 @@ Item {
                         else if (ev.key === Qt.Key_PageDown) { menu.moveSel(8); ev.accepted = true }
                         else if (ev.key === Qt.Key_PageUp) { menu.moveSel(-8); ev.accepted = true }
                         else if (ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) {
-                            menu.activate(menu.results[menu.selIndex], ev.modifiers)
+                            const directCommand = menu.mode === "cmds" ? menu.commandFromQuery() : ""
+                            if (directCommand !== "")
+                                menu.activate({ kind: "cmd", cmd: directCommand, complete: false },
+                                              ev.modifiers)
+                            else
+                                menu.activate(menu.results[menu.selIndex], ev.modifiers)
                             ev.accepted = true
                         } else if (ev.key === Qt.Key_Escape) {
                             if (menu.mode === "panel") menu.returnToLauncher()
