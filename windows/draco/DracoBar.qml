@@ -1139,7 +1139,7 @@ PanelWindow {
         DracoCava {
             id: dracoIslandCavaLeft
             visible: !bar.leavingToDevil && opacity > 0.01
-            interactive: false
+            interactive: true
             opacity: panel.dracoIslandCavaActive && !bar.leavingToDevil ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
             levels: panel.dracoIslandCavaActive && !bar.leavingToDevil ? bar.levels : []
@@ -1158,7 +1158,7 @@ PanelWindow {
         DracoCava {
             id: dracoIslandCavaRight
             visible: !bar.leavingToDevil && opacity > 0.01
-            interactive: false
+            interactive: true
             opacity: panel.dracoIslandCavaActive && !bar.leavingToDevil ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
             levels: panel.dracoIslandCavaActive && !bar.leavingToDevil ? bar.levels : []
