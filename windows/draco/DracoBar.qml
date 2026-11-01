@@ -45,11 +45,13 @@ PanelWindow {
     readonly property bool islandMenuOpen: bar.islandMode && LauncherService.open
         && LauncherService.openScreenName === bar.modelData.name
     readonly property bool islandCollapsed: islandMode && !islandExpanded && !islandMenuOpen
+    property bool modeTransitioning: false
     // no modo ilha a barra flutua; no modo barra continua valendo dracoMarginTop
     readonly property real topInset: islandMode ? Config.dracoIslandMarginTop : Config.dracoMarginTop
     // os chips só aparecem quando a barra já cresceu quase toda (evita conteúdo
     // transbordando a cápsula durante a expansão)
-    readonly property bool contentReveal: !islandAnimating && !islandCollapsed && !islandMenuOpen
+    readonly property bool contentReveal: !modeTransitioning && !islandAnimating
+        && !islandCollapsed && !islandMenuOpen
         && (!islandMode || panel.width >= panel.fullW * 0.85)
     // enquanto a ilha está aberta (barra ou menu) ou há popup, a surface cobre a
     // tela inteira p/ capturar o clique FORA da barra. Só depois que a animação
@@ -255,14 +257,36 @@ PanelWindow {
     // entrar: mostra a janela e só COMEÇA o deslize quando a surface estiver mapeada de fato
     // (backingWindowVisible) — senão a animação roda no vazio e a barra já aparece no lugar
     Timer { id: enterTimer; interval: Config.modeSinkTotal(bar.menuCount) + 40; onTriggered: bar.visible = true }
-    Timer { id: enterStartTimer; interval: 40; onTriggered: { bar.entering = true; bar.shown = true } }
-    Timer { id: leaveTimer; interval: Config.dracoSlideMs + 40; onTriggered: bar.visible = false }
+    Timer {
+        id: enterStartTimer
+        interval: 40
+        onTriggered: {
+            bar.entering = true
+            bar.shown = true
+            modeTransitionEndTimer.restart()
+        }
+    }
+    Timer {
+        id: modeTransitionEndTimer
+        interval: Config.dracoSlideMs
+        onTriggered: bar.modeTransitioning = false
+    }
+    Timer {
+        id: leaveTimer
+        interval: Config.dracoSlideMs + 40
+        onTriggered: {
+            bar.visible = false
+            bar.modeTransitioning = false
+        }
+    }
     onBackingWindowVisibleChanged: if (backingWindowVisible && !shown && !Config.isDevil) enterStartTimer.restart()
     Connections {
         target: Config
         function onShellModeChanged() {
             if (!Config.isDevil) {
+                bar.modeTransitioning = Config.isDraco
                 leaveTimer.stop()
+                modeTransitionEndTimer.stop()
                 bar.islandExpanded = false
                 if (Config.isIsland && LauncherService.open) LauncherService.hide()
                 if (bar.visible && bar.backingWindowVisible) {
@@ -271,7 +295,8 @@ PanelWindow {
                 }
                 else enterTimer.restart()
             } else {
-                enterTimer.stop(); enterStartTimer.stop()
+                bar.modeTransitioning = true
+                enterTimer.stop(); enterStartTimer.stop(); modeTransitionEndTimer.stop()
                 bar.closePopups(); trayMenu.visible = false; audioDevices.visible = false
                 bar.islandExpanded = false
                 bar.entering = false; bar.shown = false
@@ -538,7 +563,12 @@ PanelWindow {
             : Config.dracoRadius
         // desliza da borda superior da tela: escondida, fica inteira (sombra incluída) acima da surface
         y: bar.shown ? bar.topInset : -(Config.dracoBarH + bar.shadowPad + 2)
-        Behavior on width { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
+        Behavior on width {
+            NumberAnimation {
+                duration: Config.isDevil ? Config.dracoSlideMs : Config.dracoIslandAnim
+                easing.type: Easing.InOutCubic
+            }
+        }
         Behavior on cornerRadius { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
         Behavior on y { NumberAnimation { duration: Config.dracoSlideMs; easing.type: bar.entering ? Easing.OutCubic : Easing.InCubic } }
 
@@ -558,7 +588,7 @@ PanelWindow {
             property real  blur: Config.dracoShadowBlur
             property real  offY: Config.dracoShadowOffsetY
             property real  rad: panel.cornerRadius
-            property real  topRad: (bar.islandCollapsed || bar.islandMenuOpen) ? panel.cornerRadius
+            property real topRad: (bar.islandCollapsed || bar.islandMenuOpen) ? panel.cornerRadius
                                  : (bar.topInset > 0 ? Config.dracoRadius : 0)
             property bool popupLeft: bar.popupTouchesEdge("left")
             property bool popupRight: bar.popupTouchesEdge("right")
@@ -671,7 +701,7 @@ PanelWindow {
         DracoCava {
             id: cavaLeft
             visible: Config.dracoCavaEnabled && bar.shown && bar.contentReveal && width >= Config.dracoCavaMinW
-            levels: bar.levels
+            levels: bar.contentReveal ? bar.levels : []
             segment: "left"
             height: parent.height
             onClicked: bar.toggleYtmPopup()
@@ -684,7 +714,7 @@ PanelWindow {
         DracoCava {
             id: cavaRight
             visible: Config.dracoCavaEnabled && bar.shown && bar.contentReveal && width >= Config.dracoCavaMinW
-            levels: bar.levels
+            levels: bar.contentReveal ? bar.levels : []
             segment: "right"
             height: parent.height
             onClicked: bar.toggleYtmPopup()
@@ -1020,7 +1050,7 @@ PanelWindow {
             visible: opacity > 0.01
             opacity: Config.isDraco && panel.islandMusicPlaying && Config.dracoCavaEnabled ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
-            levels: bar.levels
+            levels: (bar.islandCollapsed && panel.islandMusicPlaying) ? bar.levels : []
             segment: "left"
             z: 5
             anchors {
@@ -1038,7 +1068,7 @@ PanelWindow {
             visible: opacity > 0.01
             opacity: Config.isDraco && panel.islandMusicPlaying && Config.dracoCavaEnabled ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
-            levels: bar.levels
+            levels: (bar.islandCollapsed && panel.islandMusicPlaying) ? bar.levels : []
             segment: "right"
             z: 5
             anchors {

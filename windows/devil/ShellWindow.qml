@@ -117,27 +117,45 @@ PanelWindow {
     // dentro p/ fora). Enquanto afundado a máscara fica vazia (click-through).
     property bool sunk: false
     property bool sinking: false   // sentido da transição em curso (setado ANTES de `sunk`, ver pausas)
+    property bool emergeReady: false
     readonly property int sinkTotalMs: Config.modeSinkTotal(menuItems.length)
     Component.onCompleted: { sinking = !Config.isDevil; sunk = !Config.isDevil; visible = Config.isDevil }
     Timer { id: sinkHideTimer; interval: win.sinkTotalMs + 40; onTriggered: win.visible = false }
-    // emergir: espera a DracoBar terminar de sair (ela fica mapeada por +40 ms) e só
-    // começa a animação quando a surface estiver mapeada de fato — assim as duas
-    // surfaces nunca disputam a zona exclusiva nem fazem a bola "saltar" para o lugar.
-    Timer { id: emergeTimer; interval: Config.dracoSlideMs + 40; onTriggered: win.visible = true }
-    Timer { id: emergeStartTimer; interval: 40; onTriggered: { win.sinking = false; win.sunk = false } }
-    onBackingWindowVisibleChanged: if (backingWindowVisible && sunk && Config.isDevil) emergeStartTimer.restart()
+    // A surface é mapeada ainda afundada enquanto a DracoBar sai. Assim não existe
+    // um buraco de remapeamento entre as duas animações; só a emergência é atrasada.
+    Timer {
+        id: emergeTimer
+        interval: Config.dracoSlideMs
+        onTriggered: {
+            win.emergeReady = true
+            if (win.backingWindowVisible) win.startEmerge()
+        }
+    }
+    function startEmerge() {
+        if (!emergeReady || !backingWindowVisible || !Config.isDevil) return
+        emergeReady = false
+        sinking = false
+        sunk = false
+    }
+    onBackingWindowVisibleChanged: {
+        if (backingWindowVisible && emergeReady) startEmerge()
+    }
     Connections {
         target: Config
         function onShellModeChanged() {
             if (!Config.isDevil) {
-                emergeTimer.stop(); emergeStartTimer.stop()
+                emergeTimer.stop()
+                win.emergeReady = false
                 win.closeAllMenus()
                 win.sinking = true; win.sunk = true
                 sinkHideTimer.restart()
             } else {
                 sinkHideTimer.stop()
-                if (win.visible && win.backingWindowVisible) emergeStartTimer.restart()   // ainda mapeada (toggle rápido)
-                else emergeTimer.restart()
+                win.emergeReady = false
+                win.sinking = true
+                win.sunk = true
+                win.visible = true
+                emergeTimer.restart()
             }
         }
     }
@@ -333,7 +351,8 @@ PanelWindow {
         // some junto com a bola na transição de modo (os espetos passariam do chão)
         opacity: win.sunk ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: Config.modeSinkMs } }
-        levels: win.levels
+        // Não propaga frames do CAVA enquanto a bola está afundada.
+        levels: win.sunk ? [] : win.levels
         cx: win.ballCX
         cy: win.ballCY
         r0: win.ballRadius

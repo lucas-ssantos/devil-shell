@@ -21,7 +21,7 @@ PanelWindow {
     // Draco recolher (dracoSlideMs) — senão a surface nasceria empurrada pela zona exclusiva dela
     visible: false
     Component.onCompleted: visible = Config.isDevil
-    Timer { id: modeShowTimer; interval: Config.dracoSlideMs + 40; onTriggered: bar.visible = true }
+    Timer { id: modeShowTimer; interval: Config.dracoSlideMs; onTriggered: bar.visible = true }
     Connections {
         target: Config
         function onShellModeChanged() {
