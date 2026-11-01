@@ -28,6 +28,8 @@ Singleton {
     // ── Estado de abertura (a LauncherWindow / o menu da ilha observam) ──
     property bool open: false
     property int focusInputSeq: 0
+    property int commandSeq: 0
+    property string pendingCommand: ""
     // monitor que pediu o menu (nome do output). Vazio = ainda não reivindicado:
     // no modo ilha, a barra do monitor focado assume (ver DracoBar).
     property string openScreenName: ""
@@ -41,6 +43,10 @@ Singleton {
     }
     function hide()   { open = false }
     function requestInputFocus() { focusInputSeq++ }
+    function requestCommand(command) {
+        pendingCommand = command
+        commandSeq++
+    }
     function toggle(screenName) {
         // mesmo monitor (ou sem monitor definido) = fecha; outro monitor = move o menu
         if (open && (screenName === undefined || screenName === null || screenName === ""

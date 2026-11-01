@@ -175,6 +175,21 @@ PanelWindow {
                 LauncherService.openScreenName = bar.modelData.name
         }
     }
+    Connections {
+        target: LauncherService
+        function onCommandSeqChanged() {
+            if (!bar.isFocusedMonitor || !Config.isDraco) return
+            const command = LauncherService.pendingCommand
+            if (command === "/cal") bar.togglePopup(calendarPopup)
+            else if (command === "/mic") bar.toggleDevices("source")
+            else if (command === "/fone") bar.toggleDevices("sink")
+            else if (command === "/rec") CaptureService.toggleRecording(bar.modelData.name)
+            else if (command === "/steam") bar.openTrayCommand(["steam"])
+            else if (command === "/discord") bar.openTrayCommand(["discord"])
+            else if (command === "/vesktop") bar.openTrayCommand(["vesktop"])
+            else if (command === "/OpenRP") bar.openTrayCommand(["openrp"])
+        }
+    }
     // O atalho global Ctrl+Space chega pelo niri sem saber qual monitor deve agir.
     // O contador evita depender de foco de teclado na surface da ilha; só a barra do
     // monitor focado transforma a ilha na barra completa.
@@ -376,6 +391,26 @@ PanelWindow {
         closePopups(audioDevices)
         const a = anchorOf(rightChip, audioDevices)
         audioDevices.openAt(kind, a.x, a.y)
+    }
+    function openTrayCommand(names) {
+        const wanted = names.map(name => name.toLowerCase())
+        const items = SystemTray.items.values
+        for (let i = 0; i < items.length; i++) {
+            const item = items[i]
+            const text = ((item.id || "") + " " + (item.title || "") + " "
+                         + (item.tooltip || "")).toLowerCase()
+            if (!wanted.some(name => text.indexOf(name) >= 0)) continue
+            if (!item.menu) {
+                console.warn("O aplicativo está aberto, mas não oferece menu na bandeja:",
+                    item.id || item.title || wanted[0])
+                return
+            }
+            closePopups(trayMenu)
+            const a = anchorOf(rightChip, trayMenu)
+            trayMenu.openAt(item, a.x, a.y)
+            return
+        }
+        console.warn("Aplicativo não está aberto na bandeja:", wanted.join(", "))
     }
     function toggleYtmPopup() {
         if (ytmPopup.visible) {
@@ -946,6 +981,14 @@ PanelWindow {
             opacity: bar.islandCollapsed ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Config.dracoAnim } }
 
+            Text {
+                visible: CaptureService.recording && bar.isFocusedMonitor
+                anchors.verticalCenter: parent.verticalCenter
+                text: Config.iconRecording
+                color: Config.captureRecColor
+                font.family: Config.iconFont
+                font.pixelSize: Config.dracoIconSize
+            }
             Repeater {
                 model: SystemTray.items
                 delegate: Item {

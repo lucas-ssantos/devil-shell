@@ -27,6 +27,8 @@ import "root:/"           // Config
 //   /reload        recarrega o Quickshell        /config  abre as configurações
 //   /lock          bloqueia a tela (gtklock)
 //   /reboot        reinicia o computador          /poweroff  desliga o computador
+//   /cal /mic /fone /rec /steam /discord /vesktop /OpenRP
+//                  abre o calendário, áudio, gravação ou menus da bandeja na Draco Bar
 //   =expressão     calculadora (=5+5 -> 10)
 // Teclado: ↑/↓ navega, Enter ativa, Esc fecha, Tab ordena (/proc),
 //          Backspace com filtro vazio sobe um diretório (/dir).
@@ -135,7 +137,15 @@ Item {
         { cmd: "/reload", glyph: "↻", name: "Recarregar",       desc: "recarregar o Quickshell",               complete: false },
         { cmd: "/lock",   glyph: "🔒", name: "Bloquear tela",   desc: "bloquear a tela com o gtklock",         complete: false },
         { cmd: "/reboot",   glyph: "⟳", name: "Reiniciar", desc: "reiniciar o computador",  complete: false },
-        { cmd: "/poweroff", glyph: "⏻", name: "Desligar",   desc: "desligar o computador",   complete: false }
+        { cmd: "/poweroff", glyph: "⏻", name: "Desligar",   desc: "desligar o computador",   complete: false },
+        { cmd: "/cal", glyph: "", name: "Calendário", desc: "abrir o calendário", complete: false },
+        { cmd: "/mic", glyph: "", name: "Microfone", desc: "abrir o tray do microfone", complete: false },
+        { cmd: "/fone", glyph: "", name: "Fone", desc: "abrir o tray da saída de áudio", complete: false },
+        { cmd: "/rec", glyph: "", name: "Gravação", desc: "iniciar ou parar a gravação", complete: false },
+        { cmd: "/steam", glyph: "", name: "Steam", desc: "abrir o menu da Steam na bandeja", complete: false },
+        { cmd: "/discord", glyph: "", name: "Discord", desc: "abrir o menu do Discord na bandeja", complete: false },
+        { cmd: "/vesktop", glyph: "", name: "Vesktop", desc: "abrir o menu do Vesktop na bandeja", complete: false },
+        { cmd: "/OpenRP", glyph: "", name: "OpenRP AI", desc: "abrir o menu do OpenRP AI na bandeja", complete: false }
     ]
 
     // ── Ordenação do /proc ──────────────────────────────
@@ -455,6 +465,11 @@ Item {
             else if (it.cmd === "/lock") LauncherService.lock()
             else if (it.cmd === "/reboot") LauncherService.reboot()
             else if (it.cmd === "/poweroff") LauncherService.poweroff()
+            else if (["/cal", "/mic", "/fone", "/rec", "/steam", "/discord",
+                      "/vesktop", "/OpenRP"].indexOf(it.cmd) >= 0) {
+                LauncherService.requestCommand(it.cmd)
+                LauncherService.hide()
+            }
         } else if (it.kind === "dir") {
             if (it.up) LauncherService.dirUp()
             else LauncherService.listDir(it.path)
