@@ -202,7 +202,7 @@ PanelWindow {
             }
         }
     }
-    // O atalho global Ctrl+Space chega pelo niri sem saber qual monitor deve agir.
+    // O atalho global Mod+Ctrl+X chega pelo niri sem saber qual monitor deve agir.
     // O contador permite que a troca DracoBar ↔ DracoIsland aconteça sem foco na surface.
     Connections {
         target: ModeService
@@ -722,7 +722,7 @@ PanelWindow {
         HoverHandler { id: dracoIslandHover }
 
         // scroll no fundo (e nos widgets que não consomem a roda) → workspace deste monitor.
-        // Na DracoIsland, a troca de modo é feita somente pelo atalho Ctrl+Space; o botão esquerdo
+        // Na DracoIsland, a troca de modo é feita somente pelo atalho Mod+Ctrl+X; o botão esquerdo
         // abre o launcher embutido.
         MouseArea {
             anchors.fill: parent

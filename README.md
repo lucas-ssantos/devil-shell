@@ -13,7 +13,7 @@ Esse é o modo **Devil**. Existem ainda dois modos distintos: **Draco**, com a
 [Noctalia](https://github.com/noctalia-dev/noctalia-shell)), e **DracoIsland**, uma cápsula
 recolhida no topo-centro com apenas indicadores visuais. A DracoIsland não torna widgets nem
 popups clicáveis; clique direito abre o launcher embutido. A troca entre DracoIsland e Draco
-acontece somente com `Ctrl+Space`.
+acontece somente com `Mod+Ctrl+X`.
 
 > Tudo é hot-reloaded: salvar qualquer `.qml` recarrega o shell na hora.
 
@@ -43,7 +43,7 @@ acontece somente com `Ctrl+Space`.
   ponte local controla a aba que já está aberta — sem duplicar — e só abre uma nova se não houver
   nenhuma; o play também retoma a faixa pausada ou inicia alguma música.
   - **Modo DracoIsland** (`qs ipc call mode dracoIsland`): cápsula recolhida; seus widgets e popups não
-    são clicáveis. Clique direito abre o launcher embutido. `Ctrl+Space` alterna para o Draco.
+    são clicáveis. Clique direito abre o launcher embutido. `Mod+Ctrl+X` alterna para o Draco.
   O modo fica salvo em `shellMode` no `settings.json`.
   Nesse modo, as janelas do niri e as janelas do shell (lançador, configurações, notificações,
   autenticação, menus) ganham cantos arredondados no mesmo raio da barra (`dracoRadius`); dá
@@ -182,7 +182,7 @@ pkill quickshell; qs     # reinicia
 ```
 
 Keybinds no `config.kdl` do niri: `Mod+Space` sempre abre/fecha o lançador
-(`spawn "qs" "ipc" "call" "launcher" "toggle"`), `Ctrl+Space` alterna DracoBar ↔ DracoIsland
+(`spawn "qs" "ipc" "call" "launcher" "toggle"`), `Mod+Ctrl+X` alterna DracoBar ↔ DracoIsland
 (`spawn "qs" "ipc" "call" "draco" "toggle"`). O comando `mode toggle` continua
 percorrendo Devil → DracoBar → DracoIsland → Devil. O atalho `Mod+X` executa esse comando e rota entre
 os três modos (`spawn "qs" "ipc" "call" "mode" "toggle"`).
