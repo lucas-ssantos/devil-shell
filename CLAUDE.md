@@ -120,7 +120,8 @@ capsules/devil/       Capsule (cápsula retrátil do topo), ClockCapsule (relóg
 capsules/draco/       DracoCapsule (widget "chapado" dos chips da DracoBar)
 popups/               popups flutuantes COMPARTILHADOS (TopCapsules no Devil, DracoBar no
                       Draco): CalendarPopup, TempPopup, RamPopup, YouTubeMusicPopup
-menus/                menus de clique-direito COMPARTILHADOS: TrayMenu, AudioDevices
+menus/                menus COMPARTILHADOS: TrayMenu, AudioDevices (clique-direito) e
+                      LauncherMenu (painel do lançador, janela própria ou embutido na ilha)
 fields/               SettingsField (uma linha editável da SettingsWindow)
 ```
 
@@ -177,7 +178,8 @@ Ao **mover** um arquivo entre pastas, reveja os imports dele E de quem o usa.
    [PolkitWindow.qml](windows/PolkitWindow.qml) (diálogo de autenticação, dispara sozinha —
    ver [PolkitService.qml](services/PolkitService.qml)), a
    [SettingsWindow.qml](windows/SettingsWindow.qml) (overlay modal de configurações) e a
-   [LauncherWindow.qml](windows/LauncherWindow.qml) (lançador próprio).
+   [LauncherWindow.qml](windows/LauncherWindow.qml) (lançador próprio, só fora do modo ilha — na
+   ilha o painel é o [LauncherMenu.qml](menus/LauncherMenu.qml) embutido na DracoBar).
 
 ### Modos Devil × Draco (`Mod+Ctrl+Return`)
 `Config.shellMode` (`"devil"` | `"draco"`, persistido no Settings como `shellMode`) e o atalho
@@ -216,21 +218,26 @@ shell / Barra Draco" da SettingsWindow também troca.
 - **Dois formatos (`Config.dracoStyle`):** `"island"` (padrão) ou `"bar"`, persistido em
   `dracoStyle` e editável em "Formato da Draco Bar" na SettingsWindow. No modo ilha
   (`Config.dracoIsland`) a DracoBar nasce recolhida (`islandExpanded = false`) e só o `Text` do
-  relógio fica visível; os três chips e o CAVA são revelados por `contentReveal` quando a largura
-  animada passa de ~85% da barra final (evita conteúdo transbordando durante a expansão). A largura
-  vai da mínima `dracoIslandW` (ou o que o relógio pedir) até `dracoWidthFrac`, e os cantos viram
-  pílula (`height/2`) recolhida / `dracoRadius` aberta, animados por `dracoIslandAnim`. No formato
-  ilha a barra flutua `dracoIslandMarginTop` (8) do topo, inclusive aberta; no formato barra vale
-  `dracoMarginTop` (0 = colada; > 0 arredonda também em cima). Clique no fundo recolhida expande e
-  aberta recolhe; com a ilha aberta, clicar FORA da barra também recolhe — a surface só cresce até
-  a tela toda (`captureOutside`) DEPOIS que a expansão termina (`islandSettled`), p/ não compositar
-  uma surface de tela cheia durante a animação — e ESC faz o mesmo. Durante a animação o fundo é um
-  `Rectangle` (raios por canto) e o Canvas da sombra fica oculto (`islandAnimating`): repintar o
-  `shadowBlur` a cada frame era o que travava a expansão; a sombra volta no tamanho final. O teclado
-  fica em `WlrKeyboardFocus.OnDemand` no modo ilha (o clique que abre entrega o foco) e, ao recolher,
-  um pulso em `None` solta o teclado de volta pro app. Com popup aberto, o primeiro ESC/clique fora
-  fecha o popup (o clique fora também recolhe a ilha). Trocar de formato ou sair/entrar no draco
-  sempre volta a recolher. O resto do conteúdo e dos popups é idêntico nos dois formatos.
+  relógio fica visível. **Esquerdo** abre o menu do lançador embutido (`islandMenuOpen`, ver
+  [LauncherMenu.qml](menus/LauncherMenu.qml)); **direito** abre a barra inteira
+  (`islandExpanded = true`), que revela os três chips e o CAVA por `contentReveal` quando a largura
+  animada passa de ~85% da barra final (evita conteúdo transbordando durante a expansão). No menu a
+  largura vai de `dracoIslandW`/relógio até `Config.launcherW` (ou `launcherNotesW` no editor de
+  notas) e a altura cresce até `LauncherMenu.contentHeight` via `State`/`Transition`; os cantos viram
+  pílula recolhida / `dracoRadius` na barra / raio do lançador no menu, animados por
+  `dracoIslandAnim`. No formato ilha a barra flutua `dracoIslandMarginTop` (8) do topo, inclusive
+  aberta; no formato barra vale `dracoMarginTop` (0 = colada; > 0 arredonda também em cima).
+  Clicar FORA ou ESC fecha o menu/popup aberto e, sem nada aberto, recolhe a ilha. A surface só
+  cresce até a tela toda (`captureOutside`) DEPOIS que a animação termina (`islandSettled`) p/ não
+  compositar uma surface de tela cheia durante a animação; durante o morph do menu ela já fica cheia
+  (`islandMenuMorphing`) p/ a lista não ser cortada. Durante a animação o fundo é um `Rectangle`
+  (raios por canto) e o Canvas da sombra fica oculto (`islandAnimating`): repintar o `shadowBlur` a
+  cada frame era o que travava a expansão; a sombra volta no tamanho final. O teclado fica em
+  `WlrKeyboardFocus.OnDemand` no modo ilha (o clique que abre entrega o foco) e em `Exclusive` com o
+  menu aberto; ao recolher, um pulso em `None` solta o teclado de volta pro app. O conteúdo do menu
+  só aparece no fim do morph (`islandMenuContentReveal`, um Timer), seja crescendo da cápsula, seja
+  encolhendo da barra inteira. Trocar de formato ou sair/entrar no draco sempre volta a recolher. O
+  resto do conteúdo e dos popups é idêntico nos dois formatos.
   Widgets "chapados" ([DracoCapsule.qml](capsules/draco/DracoCapsule.qml) só ganha
   fundo no hover/popup aberto) dentro de três chips (`dracoCapsuleBg` @ `dracoChipOpacity`,
   `component Chip` inline na DracoBar). Três blocos: esquerda (lançador, relógio →
@@ -281,7 +288,7 @@ shell / Barra Draco" da SettingsWindow também troca.
   janelas do SHELL quanto as janelas do NIRI seguem o mesmo raio da barra.
   - Shell: `Config.windowRadius(own)` — no draco devolve `dracoRadius`, no devil devolve o
     raio próprio do componente (`own`) — usado no painel do
-    [LauncherWindow.qml](windows/LauncherWindow.qml), da
+    [LauncherMenu.qml](menus/LauncherMenu.qml) (painel do lançador, compartilhado com a ilha), da
     [SettingsWindow.qml](windows/SettingsWindow.qml) (`settingsRadius`, novo — antes era um
     `16` fixo), do [NotificationWindow.qml](windows/NotificationWindow.qml), do
     [PolkitWindow.qml](windows/PolkitWindow.qml) e dos menus
@@ -392,8 +399,15 @@ init — `Settings` não toca `Theme`/`ThemeExport` na construção, só em time
 
 ### Lançador próprio (cristal "Lançador" / Mod+D)
 [LauncherService.qml](services/LauncherService.qml) tem a lógica (não-visual);
-[LauncherWindow.qml](windows/LauncherWindow.qml) é a view (overlay no monitor focado, mesmo padrão
-da SettingsWindow). O **modo** deriva do texto digitado: apps (padrão; vazio = "mais usados" pela
+[menus/LauncherMenu.qml](menus/LauncherMenu.qml) é a view reutilizável (busca/lista/modos),
+usada de dois jeitos: `embedded: true` dentro da ilha da DracoBar (o corpo da ilha é o cartão) e
+`embedded: false` na [LauncherWindow.qml](windows/LauncherWindow.qml), um `PanelWindow` fino
+(overlay no monitor focado, mesmo padrão da SettingsWindow) que fica DESATIVADO no modo ilha
+(`enabledLauncher = !(Config.isDraco && Config.dracoIsland)`). Abertura é por `LauncherService.open`
++ `openScreenName` (output que pediu o menu): a janela usa `openScreenName` para escolher a tela, e
+a barra do monitor focado reivindica um nome vazio (IPC/atalho sem tela) via `isFocusedMonitor`.
+`show(screenName)`/`toggle(screenName)` são screen-aware; `toggle` no mesmo monitor fecha, em outro
+move o menu. O **modo** deriva do texto digitado: apps (padrão; vazio = "mais usados" pela
 contagem em `launcher-usage.json`, que está no .gitignore), `=expr` calculadora, `/dir` navegador
 de mídia → VLC, `/proc` processos (ordena nome/PID/RAM/CPU; Enter TERM, Shift+Enter KILL),
 `/notes` notas de texto — um `.txt` por nota em `Config.launcherNotesDir`; o nome exibido é a 1ª
@@ -405,7 +419,7 @@ rascunho / Descartar → abre a versão salva). `refreshNotes` também lista ras
 nunca salva) como `saved:false`. Escrita: `printf '%s' '<conteúdo>'` num `sh -c` (aspas simples =
 UTF-8 e `\n` preservados; **não** usar `Qt.btoa`, que é Latin-1). Delete/Shift+Enter apaga a nota.
 Estado do editor: properties `editorOpen/editorPath/editorLoaded/editorInitial/sketchReview*` no
-`LauncherService`, observadas pela `LauncherWindow`.
+`LauncherService`, observadas pela `LauncherMenu`.
 `/bg` abre o seletor Skwd-wall v2, `/reload` (`Quickshell.reload(false)`),
 `/config` (`Settings.open`). Pontos de atenção:
 - Apps vêm de `DesktopEntries.applications.values` (API do Quickshell); o lançamento usa

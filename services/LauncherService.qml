@@ -25,11 +25,28 @@ import "root:/"           // Config (launcherTerminal)
 Singleton {
     id: svc
 
-    // ── Estado de abertura (a LauncherWindow observa) ──
+    // ── Estado de abertura (a LauncherWindow / o menu da ilha observam) ──
     property bool open: false
-    function show()   { open = true }
+    // monitor que pediu o menu (nome do output). Vazio = ainda não reivindicado:
+    // no modo ilha, a barra do monitor focado assume (ver DracoBar).
+    property string openScreenName: ""
+    function show(screenName) {
+        const hasScreen = !(screenName === undefined || screenName === null)
+        // já aberto e sem tela explícita (ex.: `ipc call launcher open`): mantém
+        // o monitor atual em vez de "desreivindicar" o menu e fazê-lo sumir
+        if (open && !hasScreen) return
+        openScreenName = hasScreen ? screenName : ""
+        open = true
+    }
     function hide()   { open = false }
-    function toggle() { open = !open }
+    function toggle(screenName) {
+        // mesmo monitor (ou sem monitor definido) = fecha; outro monitor = move o menu
+        if (open && (screenName === undefined || screenName === null || screenName === ""
+                     || screenName === openScreenName))
+            open = false
+        else
+            show(screenName)
+    }
 
     readonly property string home: Quickshell.env("HOME")
 
@@ -275,17 +292,19 @@ Singleton {
     // A janela do lançador é ESCONDIDA antes de disparar (ela é uma layer surface Overlay
     // cobrindo a tela inteira; se ficasse aberta, roubaria o clique do slurp) e reaberta
     // sozinha (show()) quando o poll termina — colorReopenQuery guarda a query pra
-    // LauncherWindow restaurar o modo /color-picker (ver onIsOpenChanged lá).
+    // LauncherMenu restaurar o modo /color-picker (ver onIsOpenChanged lá).
     readonly property string colorResultPath: home + "/.cache/quickshell/colorpicker-result"
     readonly property string colorHistoryPath: home + "/.config/quickshell/color-history.json"
     property bool colorPicking: false
     property int colorPollTries: 0
     property var colorHistory: []          // [{ hex: "#RRGGBB", rgb: "rgb(r, g, b)" }], mais recente primeiro
-    property string colorReopenQuery: ""   // consumida por LauncherWindow.onIsOpenChanged
+    property string colorReopenQuery: ""   // consumida por LauncherMenu.onIsOpenChanged
+    property string colorReopenScreen: ""  // monitor de onde o picker foi aberto (p/ reabrir nele)
 
     function pickColor(currentQuery) {
         if (colorPicking) return
         colorReopenQuery = currentQuery
+        colorReopenScreen = openScreenName
         hide()
         colorPicking = true
         colorPollTries = 0
@@ -324,7 +343,8 @@ Singleton {
             const hex = parseMagickPixel(raw)
             if (hex) addColorHistory(hex)
         }
-        show()
+        show(colorReopenScreen)
+        colorReopenScreen = ""
     }
     // "srgb(170,187,204)"/"srgba(170,187,204,1)" (imagemagick) -> "#AABBCC"
     function parseMagickPixel(raw) {
@@ -369,7 +389,7 @@ Singleton {
     // ═════════════════════════ /notes — notas de texto + editor embutido ═════════════════════════
     // Uma nota = um .txt em Config.launcherNotesDir; o "nome" exibido é a PRIMEIRA
     // LINHA do arquivo (o nome do arquivo em si é só um timestamp). O editor mora
-    // DENTRO do lançador (windows/LauncherWindow.qml lê estas properties):
+    // DENTRO do lançador (menus/LauncherMenu.qml lê estas properties):
     //   • Salvar   → grava o .txt e apaga o rascunho
     //   • Voltar   → se mudou e não está vazio, grava um RASCUNHO ("sketch") em
     //                <dir>/.sketches/<arquivo> e volta pra lista sem tocar no .txt
@@ -436,7 +456,7 @@ Singleton {
         }
     }
 
-    // ── Estado do editor embutido (a LauncherWindow observa) ──
+    // ── Estado do editor embutido (a LauncherMenu observa) ──
     property bool   editorOpen: false
     property string editorPath: ""       // caminho canônico do .txt
     property string editorLoaded: ""     // texto a colocar no editor ao abrir

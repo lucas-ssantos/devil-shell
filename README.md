@@ -37,10 +37,11 @@ para usar o formato **barra** fixa, colada na borda (ajuste em "Formato da Draco
 - **Modo Draco** (`Mod+Ctrl+Return`, `qs ipc call mode toggle`, ou a janela de configurações):
   barra no topo por monitor, em dois formatos (ajuste em **"Formato da Draco Bar"**):
   - **Ilha** (padrão, `dracoStyle: "island"`): cápsula no topo-centro flutuando com só o relógio.
-    Clique na cápsula expande/recolhe no lugar e revela a barra inteira; clicar fora da barra
-    também recolhe (fechando popups abertos), e **ESC** fecha o popup aberto ou, sem popup,
-    recolhe a ilha. A largura mínima e a folga do topo ficam em
-    `dracoIslandW`/`dracoIslandMarginTop`, e a animação em `dracoIslandAnim`.
+    **Clique esquerdo** abre o **menu do lançador embutido** (a cápsula cresce no lugar e vira o
+    painel de busca/lista); **clique direito** revela a barra inteira (todos os widgets), e um
+    novo direito recolhe. Clicar fora ou **ESC** fecha o menu/popup aberto ou recolhe a ilha. A
+    largura mínima e a folga do topo ficam em `dracoIslandW`/`dracoIslandMarginTop`, e a animação
+    em `dracoIslandAnim`.
   - **Barra** (`dracoStyle: "bar"`): barra fixa, colada no topo (ou com `dracoMarginTop`), com todos
     os widgets à vista.
 
@@ -65,7 +66,8 @@ para usar o formato **barra** fixa, colada na borda (ajuste em "Formato da Draco
 ### 🚀 Lançador próprio
 
 Overlay central no monitor focado (`Mod+D`, cristal do menu, ou `qs ipc call launcher toggle`).
-O **modo** é derivado do que se digita:
+No **modo ilha** o painel abre **dentro da cápsula** (clique esquerdo ou botão do lançador);
+no modo barra/devil ele abre como janela própria. O **modo** é derivado do que se digita:
 
 | Digitar | Modo |
 |---------|------|
@@ -245,13 +247,14 @@ widgets/devil/   MenuBall, Crystal, GothicCorners, AudioMenu, CavaRing (anel em 
 widgets/draco/   DracoCava (visualizador embutido na barra)
 capsules/devil/  Capsule, ClockCapsule            capsules/draco/  DracoCapsule
 popups/          CalendarPopup, TempPopup, RamPopup, YouTubeMusicPopup, TranslatePopup (compartilhados)
-menus/           TrayMenu, AudioDevices               (compartilhados)
+menus/           TrayMenu, AudioDevices, LauncherMenu  (compartilhados)
 fields/          SettingsField (linha editável da SettingsWindow)
 ```
 
 - **Por monitor** (`Variants`): `CavaWindow` (camada de baixo) + `ShellWindow` (camada de cima) +
   `TopCapsules` (cápsulas do topo) no modo devil; `DracoBar` no modo draco. `NotificationWindow`,
-  `SettingsWindow` e `LauncherWindow` são únicas (monitor focado).
+  `SettingsWindow` e `LauncherWindow` são únicas (monitor focado); a janela do lançador só é usada
+  fora do modo ilha (na ilha o menu abre dentro da `DracoBar`).
 - **Inicialização da sessão centralizada no qs:** `StartupService` (chamado pelo `shell.qml`) sobe
   bluetooth / idle-lock via `services/session.sh` (pedido ao compositor por
   `niri msg action spawn-sh`).

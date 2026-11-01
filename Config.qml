@@ -267,7 +267,8 @@ Singleton {
     // direita). Reserva espaço (exclusive zone) p/ as janelas do niri ficarem abaixo — o niri
     // ainda soma os `gaps` dele entre a barra e a janela; dracoGap é folga EXTRA além disso.
     // Formato: "bar" = barra fixa; "island" = cápsula pequena no topo-centro com só o relógio
-    // que, ao ser clicada, expande no lugar e mostra a barra inteira (ver DracoBar).
+    // que, ao ser clicada com o ESQUERDO, abre o menu do lançador embutido; com o DIREITO,
+    // expande no lugar e mostra a barra inteira (ver DracoBar).
     readonly property string dracoStyle: Settings.get("dracoStyle", "island")
     readonly property bool   dracoIsland: dracoStyle === "island"
     readonly property real   dracoBarH: Settings.get("dracoBarH", 30)              // altura da barra

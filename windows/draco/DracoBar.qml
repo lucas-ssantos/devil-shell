@@ -19,8 +19,8 @@ import "root:/"                 // Config (raiz)
 // Dois FORMATOS (Config.dracoStyle):
 //   "bar"    = barra fixa, colada no topo (dracoMarginTop), com todos os widgets à vista.
 //   "island" = cápsula pequena no topo-centro, flutuando (dracoIslandMarginTop), com SÓ o
-//              relógio. Clicar na cápsula (ou no fundo da barra já aberta) expande/recolhe
-//              no lugar: a largura cresce até a barra inteira e os chips aparecem.
+//              relógio. ESQUERDO abre o menu do lançador embutido (a cápsula cresce até o
+//              painel); DIREITO expande/recolhe a barra inteira no lugar, revelando os chips.
 // Os widgets são "chapados" (sem pílula própria) dentro de três chips discretos:
 //   Esquerda: lançador · relógio (popup do calendário) · recursos RAM/CPU (popup do
 //             sistema) · temperatura da CPU (popup de temperaturas)
@@ -40,32 +40,64 @@ PanelWindow {
     property int menuCount: 0   // nº de cristais do modo devil (p/ esperar o afundar deles antes de entrar)
 
     // ── Formato ILHA (Config.dracoIsland) ──
-    // Recolhida = só a cápsula com o relógio; expandida = a barra inteira. O estado não
-    // persiste: entrar no draco (ou trocar o formato) sempre começa recolhido.
+    // Recolhida = só a cápsula com o relógio; ESQUERDO abre o MENU DO LANÇADOR
+    // embutido (a ilha cresce no lugar), DIREITO abre a barra inteira (todos os
+    // widgets). O estado não persiste: entrar no draco (ou trocar o formato)
+    // sempre começa recolhido.
     readonly property bool islandMode: Config.dracoIsland
-    property bool islandExpanded: false
-    readonly property bool islandCollapsed: islandMode && !islandExpanded
+    property bool islandExpanded: false   // barra inteira (direito)
+    // largura do editor de notas dentro do menu (o LauncherMenu avisa quando entra/sai)
+    property bool islandMenuNotesFull: false
+    readonly property bool islandMenuOpen: bar.islandMode && LauncherService.open
+        && LauncherService.openScreenName === bar.modelData.name
+    readonly property bool islandCollapsed: islandMode && !islandExpanded && !islandMenuOpen
     // no modo ilha a barra flutua; no modo barra continua valendo dracoMarginTop
     readonly property real topInset: islandMode ? Config.dracoIslandMarginTop : Config.dracoMarginTop
     // os chips só aparecem quando a barra já cresceu quase toda (evita conteúdo
     // transbordando a cápsula durante a expansão)
-    readonly property bool contentReveal: !islandCollapsed
+    readonly property bool contentReveal: !islandCollapsed && !islandMenuOpen
         && (!islandMode || panel.width >= panel.fullW * 0.85)
-    // enquanto a ilha está aberta (ou há popup), a surface cobre a tela inteira p/ capturar
-    // o clique FORA da barra. Só depois que a expansão termina: durante a animação a surface
-    // fica do tamanho da barra (surface de tela cheia por frame pesa no compositor).
-    readonly property bool captureOutside: bar.popupOpen || (bar.islandExpanded && bar.islandSettled)
-    // true durante a animação de largura: esconde a sombra (Canvas) e deixa só o corpo em
-    // Rectangle, que redimensiona barato. Ao terminar, a sombra volta com o tamanho certo.
+    // enquanto a ilha está aberta (barra ou menu) ou há popup, a surface cobre a
+    // tela inteira p/ capturar o clique FORA da barra. Só depois que a animação
+    // termina: durante o morph a surface fica do tamanho do menu/barra.
+    readonly property bool captureOutside: bar.popupOpen
+        || ((bar.islandExpanded || bar.islandMenuOpen) && bar.islandSettled)
+    // true durante a animação de largura: esconde a sombra (Canvas) e deixa só o
+    // corpo em Rectangle, que redimensiona barato. Ao terminar, a sombra volta.
     property bool islandAnimating: false
     property bool islandSettled: false
+    // morph do menu: a surface precisa cobrir a altura do menu (senão a lista é
+    // cortada). Fica em tela cheia até o fim da animação p/ não redimensionar
+    // a surface no meio dela; depois `captureOutside` assume.
+    property bool islandMenuMorphing: false
+    // conteúdo do menu só surge no fim da expansão (seja crescendo da cápsula,
+    // seja encolhendo da barra inteira); fica visível enquanto aberto, inclusive
+    // quando o editor de notas muda a largura.
+    property bool islandMenuContentReveal: false
+    Timer {
+        id: islandMenuRevealTimer
+        interval: Math.max(0, Config.dracoIslandAnim - 60)
+        onTriggered: bar.islandMenuContentReveal = bar.islandMenuOpen
+    }
     Timer {
         id: islandSettleTimer
         interval: Config.dracoIslandAnim + 40
         onTriggered: {
             bar.islandAnimating = false
-            bar.islandSettled = bar.islandExpanded
+            bar.islandMenuMorphing = false
+            bar.islandSettled = bar.islandExpanded || bar.islandMenuOpen
         }
+    }
+    function beginIslandMorph() {
+        if (!bar.shown || !Config.isDraco) return false
+        bar.islandAnimating = true
+        bar.islandSettled = false
+        islandSettleTimer.restart()
+        return true
+    }
+    function beginMenuMorph() {
+        if (!bar.beginIslandMorph()) return
+        bar.islandMenuMorphing = true
     }
 
     // O teclado fica em OnDemand no modo ilha: o clique que abre a ilha já entrega o foco
@@ -89,6 +121,7 @@ PanelWindow {
         if (v) {
             islandKeyboardReleaseTimer.stop()
             islandKeyboardReleasing = false
+            if (islandMenuOpen) LauncherService.hide()   // a barra inteira fecha o menu
         } else {
             closePopups()
             releaseIslandKeyboard()
@@ -96,31 +129,75 @@ PanelWindow {
         islandExpanded = v
     }
     function toggleIsland() { setIslandExpanded(!islandExpanded) }
+    // menu do lançador embutido (esquerdo na ilha / botão do lançador)
+    function openIslandMenu() {
+        if (!islandMode) { LauncherService.show(); return }
+        if (islandExpanded) setIslandExpanded(false)
+        beginMenuMorph()
+        LauncherService.show(modelData.name)
+    }
+    function closeIslandMenu() {
+        if (!islandMenuOpen) return
+        beginMenuMorph()
+        LauncherService.hide()
+    }
+    function toggleIslandMenu() {
+        if (islandMenuOpen) closeIslandMenu()
+        else openIslandMenu()
+    }
+    onIslandMenuOpenChanged: {
+        // abre/fecha por qualquer caminho (botão, ESC, app lançado, IPC…): garante
+        // o estado de animação e a surface alta antes do primeiro frame
+        if (bar.islandMenuOpen) {
+            if (bar.islandExpanded) bar.setIslandExpanded(false)
+            bar.islandMenuContentReveal = false
+            islandMenuRevealTimer.restart()
+        } else {
+            islandMenuRevealTimer.stop()
+            bar.islandMenuContentReveal = false
+            bar.releaseIslandKeyboard()
+        }
+        bar.beginMenuMorph()
+    }
+    // IPC / atalho sem tela: a barra do monitor focado reivindica o menu
+    readonly property bool isFocusedMonitor: {
+        const mons = bar.niri ? (bar.niri.monitors ?? []) : []
+        const act = mons.find(m => m.active)
+        if (act) return act.name === bar.modelData.name
+        return Quickshell.screens.length > 0
+            && Quickshell.screens[0].name === bar.modelData.name
+    }
+    Connections {
+        target: LauncherService
+        function onOpenChanged() {
+            if (!LauncherService.open) return
+            if (LauncherService.openScreenName === "" && bar.islandMode && bar.isFocusedMonitor)
+                LauncherService.openScreenName = bar.modelData.name
+        }
+    }
     // qualquer troca de largura (expandir/recolher ou trocar o formato) passa pelo estado
     // "animando": corpo em Rectangle, sem sombra; a sombra e a captura de clique fora só
     // entram quando a animação termina.
     onIslandExpandedChanged: {
         if (!bar.shown || !Config.isDraco) return
-        bar.islandAnimating = true
-        bar.islandSettled = false
-        islandSettleTimer.restart()
+        bar.beginIslandMorph()
     }
     // trocou barra ↔ ilha: recolhe (o binding de width anima até o novo tamanho)
     onIslandModeChanged: {
         bar.setIslandExpanded(false)
+        if (LauncherService.open) LauncherService.hide()
         if (!bar.shown || !Config.isDraco) return
-        bar.islandAnimating = true
-        islandSettleTimer.restart()
+        bar.beginIslandMorph()
     }
 
     screen: modelData
     // visibilidade gerida pela TRANSIÇÃO de modo (ver abaixo)
     visible: false
     WlrLayershell.layer: WlrLayer.Top
-    // Popup aberto = Exclusive (o ESC e o teclado do popup precisam dele). Modo ilha =
+    // Popup/menu aberto = Exclusive (o ESC e o teclado do menu precisam dele). Modo ilha =
     // OnDemand: só recebe teclado depois de um clique na própria barra (o clique que
     // expande), então o ESC recolhe sem prender o teclado dos apps no uso normal.
-    WlrLayershell.keyboardFocus: bar.popupOpen ? WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: (bar.popupOpen || bar.islandMenuOpen) ? WlrKeyboardFocus.Exclusive
         : (bar.shown && bar.islandMode && !bar.islandKeyboardReleasing ? WlrKeyboardFocus.OnDemand
                                                                      : WlrKeyboardFocus.None)
     color: "transparent"
@@ -131,10 +208,11 @@ PanelWindow {
     // faixa extra p/ a sombra (embaixo): desfoque + deslocamento
     readonly property real shadowPad: Config.dracoShadowBlur > 0 ? Config.dracoShadowBlur + Config.dracoShadowOffsetY + 2 : 0
     readonly property real barSurfaceH: bar.topInset + Config.dracoBarH + shadowPad
-    // com popup aberto OU ilha expandida a surface cresce até a tela inteira p/ capturar o
-    // clique FORA (o niri não fecha sozinho xdg_popup de uma layer-shell); fechado, volta a
-    // ser só a barra
-    implicitHeight: bar.captureOutside && bar.screen ? bar.screen.height : bar.barSurfaceH
+    // com popup/menu aberto OU ilha expandida a surface cresce até a tela inteira p/ capturar
+    // o clique FORA (o niri não fecha sozinho xdg_popup de uma layer-shell); fechado, volta a
+    // ser só a barra. Durante o morph do menu já fica cheia (a lista precisa caber).
+    implicitHeight: ((bar.captureOutside || bar.islandMenuOpen || bar.islandMenuMorphing)
+                     && bar.screen) ? bar.screen.height : bar.barSurfaceH
     // reserva folga do topo + barra + folga extra enquanto a barra está em cena (shown); a zona
     // cai junto com o deslizar de saída → as janelas do niri voltam a subir. Escondida → nada.
     // A faixa da sombra NÃO é reservada: ela cai sobre o gap/janelas, como uma sombra de verdade.
@@ -327,10 +405,10 @@ PanelWindow {
 
     // ── Fechar por clique FORA / ESC ──
     // Os PopupWindow usam `grabFocus`, mas o niri não trata esse grab em popups de uma
-    // layer-shell: nem o clique fora fecha nem o teclado chega neles. Com popup aberto ou
-    // ilha expandida a surface da barra cobre a tela (ver `implicitHeight`/`mask`) e este
-    // MouseArea de fundo captura o clique fora — fica atrás do `panel`, então clique nos
-    // widgets continua chegando neles normalmente.
+    // layer-shell: nem o clique fora fecha nem o teclado chega neles. Com popup aberto,
+    // ilha expandida ou menu aberto a surface da barra cobre a tela (ver `implicitHeight`/`mask`)
+    // e este MouseArea de fundo captura o clique fora — fica atrás do `panel`, então clique
+    // nos widgets continua chegando neles normalmente.
     MouseArea {
         anchors.fill: parent
         z: -1
@@ -338,16 +416,18 @@ PanelWindow {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: {
             if (bar.popupOpen) bar.closePopups()
-            if (bar.islandExpanded) bar.setIslandExpanded(false)   // clique fora = recolhe
+            if (bar.islandMenuOpen) bar.closeIslandMenu()          // clique fora = fecha o menu
+            else if (bar.islandExpanded) bar.setIslandExpanded(false)   // clique fora = recolhe
         }
     }
-    // ESC fecha os popups; sem popup aberto, recolhe a ilha. O foco de teclado OnDemand é
-    // entregue pelo clique que abriu a ilha (ver `WlrLayershell.keyboardFocus`).
+    // ESC fecha os popups/menu; sem nada aberto, recolhe a ilha. O foco de teclado OnDemand
+    // é entregue pelo clique que abriu a ilha (ver `WlrLayershell.keyboardFocus`).
     Item {
         anchors.fill: parent
-        focus: bar.popupOpen || bar.islandExpanded
+        focus: bar.popupOpen || bar.islandExpanded || bar.islandMenuOpen
         Keys.onEscapePressed: {
             if (bar.popupOpen) bar.closePopups()
+            else if (bar.islandMenuOpen) bar.closeIslandMenu()
             else if (bar.islandExpanded) bar.setIslandExpanded(false)
         }
     }
@@ -371,20 +451,38 @@ PanelWindow {
     // ── Corpo da barra ──
     Item {
         id: panel
-        // largura inteira = fração da tela; recolhida (ilha) = só o necessário p/ o relógio.
+        // largura inteira = fração da tela; recolhida (ilha) = só o necessário p/ o relógio;
+        // menu aberto = largura do painel do lançador (compacta, limitada à tela).
         // A largura anima no lugar (o x acompanha p/ manter o centro).
         readonly property real fullW: Math.round(bar.width * Config.dracoWidthFrac)
         readonly property real islandW: Math.min(fullW,
             Math.max(Config.dracoIslandW, islandClockText.implicitWidth + 2 * Config.dracoCapsulePad))
-        width: bar.islandCollapsed ? islandW : fullW
+        readonly property real menuW: Math.min(bar.width - 80,
+            bar.islandMenuNotesFull ? Config.launcherNotesW : Config.launcherW)
+        width: bar.islandMenuOpen ? menuW : (bar.islandCollapsed ? islandW : fullW)
         x: Math.round((bar.width - width) / 2)
+        // altura: barra/ilha = dracoBarH; menu = altura natural do conteúdo do launcher
+        // (o State/Transition abaixo anima a entrada/saída; mudanças de filtro já chegam
+        // animadas pela lista e atualizam direto, sem uma 2ª animação)
         height: Config.dracoBarH
-        // cápsula recolhida = cantos totalmente arredondados (pílula); aberta = raio da barra
-        property real cornerRadius: bar.islandCollapsed ? height / 2 : Config.dracoRadius
+        states: State {
+            name: "menu"
+            when: bar.islandMenuOpen
+            PropertyChanges { target: panel; height: islandMenu.contentHeight }
+        }
+        transitions: Transition {
+            NumberAnimation { properties: "height"; duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic }
+        }
+        // cápsula recolhida = cantos totalmente arredondados (pílula); menu = raio do
+        // painel do lançador (no draco, o mesmo da barra); aberta = raio da barra.
+        // Usa dracoBarH/2 (e não height/2) p/ o raio não explodir durante o morph.
+        property real cornerRadius: bar.islandMenuOpen ? Config.windowRadius(Config.launcherRadius)
+            : bar.islandCollapsed ? Config.dracoBarH / 2 : Config.dracoRadius
         // raios do corpo (Rectangle): acompanham a animação de cornerRadius
-        readonly property real bodyTopRadius: bar.islandCollapsed ? cornerRadius
+        readonly property real bodyTopRadius: (bar.islandCollapsed || bar.islandMenuOpen) ? cornerRadius
             : (bar.topInset > 0 ? Config.dracoRadius : 0)
-        readonly property real bodyBottomRadius: bar.islandCollapsed ? cornerRadius : Config.dracoRadius
+        readonly property real bodyBottomRadius: (bar.islandCollapsed || bar.islandMenuOpen) ? cornerRadius
+            : Config.dracoRadius
         // desliza da borda superior da tela: escondida, fica inteira (sombra incluída) acima da surface
         y: bar.shown ? bar.topInset : -(Config.dracoBarH + bar.shadowPad + 2)
         Behavior on width { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
@@ -393,20 +491,21 @@ PanelWindow {
 
         // Sombra. O Canvas é maior que a barra (margens negativas) p/ o halo caber; a forma
         // opaca é recortada (destination-out) p/ a sombra não escurecer o fundo translúcido.
-        // Fica ESCONDIDO durante a animação de largura: repintar o Canvas (shadowBlur) a cada
-        // frame era o que travava a expansão; o corpo em Rectangle abaixo cobre esse período.
+        // Fica ESCONDIDO durante a animação de largura e com o menu aberto: repintar o Canvas
+        // (shadowBlur) a cada frame era o que travava a expansão; o corpo em Rectangle abaixo
+        // cobre esse período.
         Canvas {
             id: bgCanvas
             anchors.fill: parent
             anchors.margins: -bar.shadowPad
             antialiasing: true
-            visible: !bar.islandAnimating
+            visible: !bar.islandAnimating && !bar.islandMenuOpen
             property color sh: Config.dracoShadow
             property real  shA: Config.dracoShadowOpacity
             property real  blur: Config.dracoShadowBlur
             property real  offY: Config.dracoShadowOffsetY
             property real  rad: panel.cornerRadius
-            property real  topRad: bar.islandCollapsed ? panel.cornerRadius
+            property real  topRad: (bar.islandCollapsed || bar.islandMenuOpen) ? panel.cornerRadius
                                  : (bar.topInset > 0 ? Config.dracoRadius : 0)
             property bool popupLeft: bar.popupTouchesEdge("left")
             property bool popupRight: bar.popupTouchesEdge("right")
@@ -476,9 +575,13 @@ PanelWindow {
             topRightRadius: panel.bodyTopRadius
             bottomLeftRadius: bar.popupTouchesEdge("left") ? 0 : panel.bodyBottomRadius
             bottomRightRadius: bar.popupTouchesEdge("right") ? 0 : panel.bodyBottomRadius
-            color: Qt.rgba(Config.dracoBg.r, Config.dracoBg.g, Config.dracoBg.b, Config.dracoBgOpacity)
-            border.width: Config.dracoBorderW
-            border.color: Config.dracoBorder
+            // menu aberto = mesmo fundo opaco do lançador (legibilidade); barra/ilha
+            // mantêm o fundo translúcido configurado
+            color: bar.islandMenuOpen ? Config.launcherBg
+                : Qt.rgba(Config.dracoBg.r, Config.dracoBg.g, Config.dracoBg.b, Config.dracoBgOpacity)
+            border.width: bar.islandMenuOpen ? 1 : Config.dracoBorderW
+            border.color: bar.islandMenuOpen ? Config.launcherBorder : Config.dracoBorder
+            Behavior on color { ColorAnimation { duration: Config.dracoAnim } }
         }
 
         // realce discreto da cápsula recolhida (feedback de hover)
@@ -492,20 +595,29 @@ PanelWindow {
         HoverHandler { id: islandHover }
 
         // scroll no fundo (e nos widgets que não consomem a roda) → workspace deste monitor;
-        // com popup aberto, clique no fundo da barra também fecha tudo. No modo ilha o fundo
-        // é o alvo do clique: recolhida expande; expandida recolhe.
+        // com popup aberto, clique no fundo da barra também fecha tudo. No modo ilha:
+        // esquerdo = menu do lançador (recolhida) / recolhe (barra aberta); direito = barra.
         MouseArea {
             anchors.fill: parent
             acceptedButtons: (bar.popupOpen || bar.islandMode) ? (Qt.LeftButton | Qt.RightButton) : Qt.NoButton
             cursorShape: bar.islandCollapsed ? Qt.PointingHandCursor : Qt.ArrowCursor
             onWheel: (w) => bar.switchWorkspace(w.angleDelta.y > 0 ? -1 : 1)   // cima = anterior
-            onClicked: {
+            onClicked: (mouse) => {
                 if (bar.popupOpen) {
                     bar.closePopups()
-                    if (bar.islandMode) bar.setIslandExpanded(false)   // clique fora = recolhe a ilha
+                    if (bar.islandMenuOpen) bar.closeIslandMenu()
+                    else if (bar.islandMode) bar.setIslandExpanded(false)   // clique fora = recolhe
                     return
                 }
-                if (bar.islandMode) bar.toggleIsland()
+                if (!bar.islandMode) return
+                if (mouse.button === Qt.RightButton) {
+                    if (bar.islandMenuOpen) bar.closeIslandMenu()
+                    if (bar.islandExpanded) bar.setIslandExpanded(false)
+                    else bar.setIslandExpanded(true)   // direito = barra inteira
+                    return
+                }
+                if (bar.islandExpanded) bar.setIslandExpanded(false)
+                else if (!bar.islandMenuOpen) bar.openIslandMenu()   // esquerdo = menu
             }
         }
 
@@ -548,8 +660,12 @@ PanelWindow {
             DracoCapsule {                                   // lançador próprio
                 icon: Config.iconLauncher
                 iconColor: Config.dracoAccent
-                active: LauncherService.open
-                onClicked: LauncherService.toggle()
+                // no modo ilha abre o menu embutido; no modo barra, a janela do lançador
+                active: bar.islandMode ? bar.islandMenuOpen : LauncherService.open
+                onClicked: {
+                    if (bar.islandMode) bar.toggleIslandMenu()
+                    else LauncherService.toggle()
+                }
             }
             DracoCapsule {                                   // relógio → calendário
                 id: clockCap
@@ -755,6 +871,20 @@ PanelWindow {
             color: Config.dracoText
             font.pixelSize: Config.dracoTextSize + 1
             font.bold: true
+        }
+
+        // ══ Menu do lançador embutido (esquerdo na ilha / botão do lançador) ══
+        // O corpo da ilha cresce até o tamanho do menu; o painel em si fica transparente
+        // (fundo/borda/raio vêm do bodyRect) e o conteúdo só surge no fim da expansão.
+        LauncherMenu {
+            id: islandMenu
+            anchors.fill: parent
+            z: 20
+            embedded: true
+            active: bar.islandMenuOpen
+            reveal: bar.islandMenuContentReveal ? 1 : 0
+            onNotesFullChanged: bar.islandMenuNotesFull = notesFull
+            Component.onCompleted: bar.islandMenuNotesFull = notesFull
         }
     }
 }
