@@ -16,7 +16,7 @@ Scope {
     // ── Estado cru vindo do event-stream ──
     // workspaces: [{ id, idx, name, output, is_active, is_focused, is_urgent, active_window_id, ... }]
     property var workspaces: []
-    // janela id -> { id, ws, title, appId, focused, floating, col, w, h, x, y }. `col` = coluna
+    // janela id -> { id, ws, title, appId, focused, floating, fullscreen, col, w, h, x, y }. `col` = coluna
     // no layout rolável; x/y = posição no view do workspace, que o IPC do niri (26.04) SÓ
     // informa para janelas FLUTUANTES — nas janelas em tile vem null (limitação do compositor).
     property var windowInfo: ({})
@@ -31,6 +31,8 @@ Scope {
     // Separado de `monitors` de propósito: WindowLayoutsChanged dispara em rajada durante
     // redimensionamentos, e só o cava (cobertura da onda) precisa reavaliar nesses casos.
     property var winsByOutput: ({})
+    // Pulso para bindings que consultam campos internos de windowInfo sem reatribuir o mapa.
+    property int windowRevision: 0
 
     // Janela com o foco do TECLADO na sessão inteira ({ id, title, appId } | null) — a MESMA
     // nos dois monitores, alimenta o título no centro da barra Draco. Cópia rasa reatribuída
@@ -44,6 +46,7 @@ Scope {
     function winFromIpc(w) {
         const ly = w.layout ?? {}
         const size = ly.tile_size ?? [0, 0]
+        const windowSize = ly.window_size ?? size
         const pos = ly.tile_pos_in_workspace_view
         const col = ly.pos_in_scrolling_layout
         return {
@@ -53,11 +56,40 @@ Scope {
             appId: w.app_id ?? "",
             focused: w.is_focused === true,
             floating: w.is_floating === true,
+            fullscreen: w.is_fullscreen === true || w.fullscreen === true,
             col: col ? col[0] : 0,
             w: size[0], h: size[1],
+            windowW: windowSize[0], windowH: windowSize[1],
             x: pos ? pos[0] : null,
             y: pos ? pos[1] : null
         }
+    }
+
+    // O Niri nem sempre expõe `is_fullscreen` no objeto da janela. Nesse caso,
+    // o tamanho da janela é a única indicação disponível: fullscreen ocupa toda
+    // a saída, enquanto uma janela lado a lado conserva os gaps.
+    function outputHasFullscreen(outputName, outputW, outputH) {
+        const revision = root.windowRevision
+        const activeIds = {}
+        const list = workspaces ?? []
+        for (let i = 0; i < list.length; i++)
+            if (list[i].output === outputName && list[i].is_active) activeIds[list[i].id] = true
+        for (const wid in windowInfo) {
+            const win = windowInfo[wid]
+            if (!activeIds[win.ws]) continue
+            if (win.fullscreen
+                || (win.windowW >= outputW - 2 && win.windowH >= outputH - 2))
+                return true
+        }
+        return false
+    }
+
+    function updateFullscreen(id, fullscreen) {
+        const win = root.windowInfo[id]
+        if (!win) return
+        win.fullscreen = fullscreen === true
+        root.rebuildWins()
+        root.rebuildFocusedWin()
     }
 
     // Reconstrói `winsByOutput` a partir de windowInfo + workspaces ativos.
@@ -75,6 +107,7 @@ Scope {
             m[out].push(wi)
         }
         root.winsByOutput = m
+        root.windowRevision++
     }
 
     // Reconstrói `focusedWin` a partir de `focusedWindowId` (ver comentário na property).
@@ -238,6 +271,9 @@ Scope {
                     for (const wid in root.windowInfo)
                         root.windowInfo[wid].focused = (root.windowInfo[wid].id === root.focusedWindowId)
                     root.rebuildFocusedWin()
+                } else if (ev.WindowFullscreenChanged) {
+                    const changed = ev.WindowFullscreenChanged
+                    root.updateFullscreen(changed.id, changed.is_fullscreen)
                 } else if (ev.WindowLayoutsChanged) {
                     // rajadas durante resize/scroll: atualiza SÓ winsByOutput (não `monitors`,
                     // senão a bola/anel repintam à toa a cada frame de animação)
@@ -248,9 +284,11 @@ Scope {
                         if (!cur) continue
                         const ly = chs[i][1] ?? {}
                         const size = ly.tile_size ?? [cur.w, cur.h]
+                        const windowSize = ly.window_size ?? [cur.windowW, cur.windowH]
                         const pos = ly.tile_pos_in_workspace_view
                         const col = ly.pos_in_scrolling_layout
                         cur.w = size[0]; cur.h = size[1]
+                        cur.windowW = windowSize[0]; cur.windowH = windowSize[1]
                         cur.col = col ? col[0] : cur.col
                         cur.x = pos ? pos[0] : null
                         cur.y = pos ? pos[1] : null

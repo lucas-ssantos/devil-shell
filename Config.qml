@@ -273,6 +273,7 @@ Singleton {
     // modo DracoIsland: a cápsula recolhida (e a barra expandida) flutua essa distância do topo
     readonly property real   dracoIslandMarginTop: Settings.get("dracoIslandMarginTop", 8)
     readonly property real   dracoIslandW: Settings.get("dracoIslandW", 260)       // largura fixa da DracoIsland recolhida
+    readonly property bool   dracoIslandOverlay: Settings.get("dracoIslandOverlay", true) // ilha sobrepõe as janelas quando recolhida
     // menu do lançador embutido na DracoIsland: metade do painel padrão (a altura é
     // calculada no LauncherMenu como metade da altura natural com a lista cheia)
     // O launcher embutido começa em metade do tamanho normal; +25% deixa a DracoIsland

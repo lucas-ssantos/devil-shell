@@ -98,6 +98,7 @@ PanelWindow {
                 { key: "dracoMarginTop", label: "Folga do topo (barra)", ftype: "real" },
                 { key: "dracoIslandMarginTop", label: "Folga do topo (DracoIsland)", ftype: "real" },
                 { key: "dracoIslandW", label: "Largura da DracoIsland (mín.)", ftype: "real" },
+                { key: "dracoIslandOverlay", label: "DracoIsland sobre as janelas", ftype: "bool" },
                 { key: "dracoGap", label: "Folga extra barra→janelas", ftype: "real" },
                 { key: "dracoRadius", label: "Raio dos cantos de baixo", ftype: "real" },
                 { key: "dracoRoundNiri", label: "Arredondar também as janelas do niri", ftype: "bool" },

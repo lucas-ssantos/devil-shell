@@ -45,7 +45,23 @@ PanelWindow {
     readonly property bool dracoIslandMenuOpen: bar.dracoIslandMode && LauncherService.open
         && LauncherService.openScreenName === bar.modelData.name
     readonly property bool dracoIslandCollapsed: dracoIslandMode && !dracoIslandExpanded && !dracoIslandMenuOpen
+    readonly property bool fullscreenOnMonitor: dracoIslandMode && niri && modelData
+        ? niri.outputHasFullscreen(modelData.name, modelData.width, modelData.height) : false
+    readonly property bool islandOverlay: dracoIslandMode && Config.dracoIslandOverlay && !fullscreenOnMonitor
+    readonly property bool islandSuppressed: dracoIslandMode && fullscreenOnMonitor
+    readonly property bool islandNeedsSpace: !dracoIslandMode || !islandOverlay
+        || dracoIslandExpanded || dracoIslandMenuOpen || popupOpen
     property bool modeTransitioning: false
+    onFullscreenOnMonitorChanged: {
+        if (fullscreenOnMonitor) {
+            closePopups()
+            dracoIslandExpanded = false
+            LauncherService.hide()
+            visible = false
+        } else if (!Config.isDevil) {
+            visible = true
+        }
+    }
     // no modo DracoIsland a barra flutua; no modo barra continua valendo dracoMarginTop
     readonly property real topInset: dracoIslandMode ? Config.dracoIslandMarginTop : Config.dracoMarginTop
     // os chips só aparecem quando a barra já cresceu quase toda (evita conteúdo
@@ -238,15 +254,16 @@ PanelWindow {
     // cai junto com o deslizar de saída → as janelas do niri voltam a subir. Escondida → nada.
     // A faixa da sombra NÃO é reservada: ela cai sobre o gap/janelas, como uma sombra de verdade.
     exclusionMode: ExclusionMode.Normal
-    exclusiveZone: shown ? Math.round(bar.topInset + Config.dracoBarH + Config.dracoGap) : 0
+    exclusiveZone: shown && !islandSuppressed && (bar.islandNeedsSpace || !bar.dracoIslandMode)
+        ? Math.round(bar.topInset + Config.dracoBarH + Config.dracoGap) : 0
     // só a barra recebe input; as laterais e a faixa da sombra são click-through.
     // Com popup aberto, a surface inteira vira catcher (clique fora fecha — ver o
     // MouseArea de fundo logo abaixo do `panel`).
     mask: Region {
         x: bar.captureOutside ? 0 : Math.round(panel.x)
         y: bar.captureOutside ? 0 : Math.round(panel.y)
-        width: bar.captureOutside ? bar.width : Math.round(panel.width)
-        height: bar.captureOutside ? bar.height : Math.round(panel.height)
+        width: bar.islandSuppressed ? 0 : (bar.captureOutside ? bar.width : Math.round(panel.width))
+        height: bar.islandSuppressed ? 0 : (bar.captureOutside ? bar.height : Math.round(panel.height))
     }
 
     // ── Transição de modo (Devil ↔ Draco/DracoIsland) ──
@@ -256,7 +273,11 @@ PanelWindow {
     Component.onCompleted: if (!Config.isDevil) visible = true
     // entrar: mostra a janela e só COMEÇA o deslize quando a surface estiver mapeada de fato
     // (backingWindowVisible) — senão a animação roda no vazio e a barra já aparece no lugar
-    Timer { id: enterTimer; interval: Config.modeSinkTotal(bar.menuCount) + 40; onTriggered: bar.visible = true }
+    Timer {
+        id: enterTimer
+        interval: Config.modeSinkTotal(bar.menuCount) + 40
+        onTriggered: if (!bar.fullscreenOnMonitor) bar.visible = true
+    }
     Timer {
         id: enterStartTimer
         interval: 40
