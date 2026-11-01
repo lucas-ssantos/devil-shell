@@ -561,7 +561,7 @@ PanelWindow {
         readonly property real dracoIslandBaseW: Config.dracoIslandW
         readonly property bool dracoIslandMusicPlaying: bar.dracoIslandCollapsed && MediaService.playing
         readonly property real dracoIslandW: Math.min(fullW,
-            dracoIslandBaseW * (dracoIslandMusicPlaying ? 1.30 : 1.0))
+            Math.max(0, dracoIslandBaseW * (dracoIslandMusicPlaying ? 1.30 : 1.0) - 20))
         onDracoIslandMusicPlayingChanged: {
             if (bar.shown && Config.isDraco && bar.dracoIslandCollapsed)
                 bar.beginDracoIslandMorph()
@@ -985,7 +985,7 @@ PanelWindow {
         Row {
             id: dracoIslandStatusRow
             anchors.right: dracoIslandClockText.left
-            anchors.rightMargin: 14
+            anchors.rightMargin: 24
             anchors.verticalCenter: parent.verticalCenter
             spacing: 10
             visible: opacity > 0.01
@@ -1044,7 +1044,7 @@ PanelWindow {
         Row {
             id: dracoIslandTrayRow
             anchors.left: dracoIslandClockText.right
-            anchors.leftMargin: 14
+            anchors.leftMargin: 24
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8
             visible: opacity > 0.01 && SystemTray.items.values.length > 0
