@@ -49,8 +49,9 @@ PanelWindow {
         ? niri.outputHasFullscreen(modelData.name, modelData.width, modelData.height) : false
     readonly property bool islandOverlay: dracoIslandMode && Config.dracoIslandOverlay && !fullscreenOnMonitor
     readonly property bool islandSuppressed: dracoIslandMode && fullscreenOnMonitor
+    // A ilha overlay nunca reserva espaço no layout do Niri. Isso precisa depender
+    // apenas do modo/configuração, não da largura da ilha nem de popups.
     readonly property bool islandNeedsSpace: !dracoIslandMode || !islandOverlay
-        || dracoIslandExpanded || dracoIslandMenuOpen || popupOpen
     property bool modeTransitioning: false
     onFullscreenOnMonitorChanged: {
         if (fullscreenOnMonitor) {
@@ -254,7 +255,9 @@ PanelWindow {
     // cai junto com o deslizar de saída → as janelas do niri voltam a subir. Escondida → nada.
     // A faixa da sombra NÃO é reservada: ela cai sobre o gap/janelas, como uma sombra de verdade.
     exclusionMode: ExclusionMode.Normal
-    exclusiveZone: shown && !islandSuppressed && (bar.islandNeedsSpace || !bar.dracoIslandMode)
+    // Não altere a zona exclusiva ao expandir a ilha ou abrir um popup: qualquer
+    // mudança aqui faz o Niri redimensionar/reposicionar as janelas tiled.
+    exclusiveZone: shown && !islandSuppressed && bar.islandNeedsSpace
         ? Math.round(bar.topInset + Config.dracoBarH + Config.dracoGap) : 0
     // só a barra recebe input; as laterais e a faixa da sombra são click-through.
     // Com popup aberto, a surface inteira vira catcher (clique fora fecha — ver o
