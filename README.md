@@ -10,9 +10,9 @@ e há um **visualizador de áudio (CAVA)** ao fundo, no estilo do [Cavasik](http
 
 Esse é o modo **Devil**. Existem ainda dois modos distintos: **Draco**, com a
 **Draco Bar** completa no topo (~80% da largura, translúcida e com sombra, estilo
-[Noctalia](https://github.com/noctalia-dev/noctalia-shell)), e **Ilha**, uma cápsula
-recolhida no topo-centro com apenas indicadores visuais. A Ilha não torna widgets nem
-popups clicáveis; clique direito abre o launcher embutido. A troca entre Ilha e Draco
+[Noctalia](https://github.com/noctalia-dev/noctalia-shell)), e **DracoIsland**, uma cápsula
+recolhida no topo-centro com apenas indicadores visuais. A DracoIsland não torna widgets nem
+popups clicáveis; clique direito abre o launcher embutido. A troca entre DracoIsland e Draco
 acontece somente com `Ctrl+Space`.
 
 > Tudo é hot-reloaded: salvar qualquer `.qml` recarrega o shell na hora.
@@ -42,7 +42,7 @@ acontece somente com `Ctrl+Space`.
   (play/pause, anterior/próxima, seek e volume da aba do YTM no Zen Browser Flatpak). Uma
   ponte local controla a aba que já está aberta — sem duplicar — e só abre uma nova se não houver
   nenhuma; o play também retoma a faixa pausada ou inicia alguma música.
-  - **Modo Ilha** (`qs ipc call mode island`): cápsula recolhida; seus widgets e popups não
+  - **Modo DracoIsland** (`qs ipc call mode dracoIsland`): cápsula recolhida; seus widgets e popups não
     são clicáveis. Clique direito abre o launcher embutido. `Ctrl+Space` alterna para o Draco.
   O modo fica salvo em `shellMode` no `settings.json`.
   Nesse modo, as janelas do niri e as janelas do shell (lançador, configurações, notificações,
@@ -56,7 +56,7 @@ acontece somente com `Ctrl+Space`.
 ### 🚀 Lançador próprio
 
 Overlay central no monitor focado (`Mod+D`, cristal do menu, ou `qs ipc call launcher toggle`).
-No **modo ilha** o launcher abre dentro da cápsula; no modo Draco/Devil ele abre como
+No **modo DracoIsland** o launcher abre dentro da cápsula; no modo Draco/Devil ele abre como
 janela própria. O **modo** é derivado do que se digita:
 
 | Digitar | Modo |
@@ -182,9 +182,9 @@ pkill quickshell; qs     # reinicia
 ```
 
 Keybinds no `config.kdl` do niri: `Mod+Space` sempre abre/fecha o lançador
-(`spawn "qs" "ipc" "call" "launcher" "toggle"`), `Ctrl+Space` alterna DracoBar ↔ Ilha
+(`spawn "qs" "ipc" "call" "launcher" "toggle"`), `Ctrl+Space` alterna DracoBar ↔ DracoIsland
 (`spawn "qs" "ipc" "call" "draco" "toggle"`). O comando `mode toggle` continua
-percorrendo Devil → DracoBar → Ilha → Devil. O atalho `Mod+X` executa esse comando e rota entre
+percorrendo Devil → DracoBar → DracoIsland → Devil. O atalho `Mod+X` executa esse comando e rota entre
 os três modos (`spawn "qs" "ipc" "call" "mode" "toggle"`).
 
 Em uso normal o `qs` é lançado pelo niri (`spawn-at-startup "qs"` no `~/.config/niri/config.kdl`);
@@ -247,7 +247,7 @@ fields/          SettingsField (linha editável da SettingsWindow)
 - **Por monitor** (`Variants`): `CavaWindow` (camada de baixo) + `ShellWindow` (camada de cima) +
   `TopCapsules` (cápsulas do topo) no modo devil; `DracoBar` no modo draco. `NotificationWindow`,
   `SettingsWindow` e `LauncherWindow` são únicas (monitor focado); a janela do lançador só é usada
-  fora do modo ilha (na ilha o menu abre dentro da `DracoBar`).
+  fora do modo DracoIsland (na DracoIsland o menu abre dentro da `DracoBar`).
 - **Inicialização da sessão centralizada no qs:** `StartupService` (chamado pelo `shell.qml`) sobe
   bluetooth / idle-lock via `services/session.sh` (pedido ao compositor por
   `niri msg action spawn-sh`).

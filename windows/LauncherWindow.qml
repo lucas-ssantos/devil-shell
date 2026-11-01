@@ -6,14 +6,14 @@ import "root:/menus"      // LauncherMenu (painel reutilizável)
 import "root:/"           // Config
 
 // Janela do lançador próprio (overlay no monitor focado). O painel em si vive
-// em menus/LauncherMenu.qml, compartilhado com o menu embutido na ilha da Draco
-// Bar. No modo ilha esta janela fica DESATIVADA: o launcher abre dentro da ilha.
+// em menus/LauncherMenu.qml, compartilhado com o menu embutido na DracoIsland da Draco
+// Bar. No modo DracoIsland esta janela fica DESATIVADA: o launcher abre dentro da DracoIsland.
 PanelWindow {
     id: win
     property var niri   // NiriService, p/ achar o monitor focado
 
-    // no draco-ilha o menu é embutido na barra; a janela só serve ao modo barra/devil
-    readonly property bool enabledLauncher: !Config.isIsland
+    // no draco-DracoIsland o menu é embutido na barra; a janela só serve ao modo barra/devil
+    readonly property bool enabledLauncher: !Config.isDracoIsland
 
     // ── Animação de abrir/fechar ────────────────────────
     // `reveal` anima 0↔1 seguindo LauncherService.open; a janela só some de fato

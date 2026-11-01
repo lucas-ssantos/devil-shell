@@ -247,12 +247,12 @@ Singleton {
 
 
     // ── Modos do shell ─────────────────────────────────
-    // São três estados independentes: Devil (bola), Draco (barra completa) e Ilha
+    // São três estados independentes: Devil (bola), Draco (barra completa) e DracoIsland
     // (cápsula recolhida, sem widgets interativos). O estado fica persistido no Settings.
-    readonly property string shellMode: Settings.get("shellMode", "island")
+    readonly property string shellMode: Settings.get("shellMode", "dracoIsland")
     readonly property bool   isDevil: shellMode === "devil"
     readonly property bool   isDraco: shellMode === "draco"
-    readonly property bool   isIsland: shellMode === "island"
+    readonly property bool   isDracoIsland: shellMode === "dracoIsland"
     // Raio dos cantos de uma janela do shell (lançador, configurações, notificações, polkit,
     // menus da bandeja/áudio) conforme o modo: no draco TODAS usam o raio da barra
     // (dracoRadius) — o mesmo que o niri aplica às janelas dos apps (window-rule gerada pelo
@@ -270,12 +270,12 @@ Singleton {
     readonly property real   dracoBarH: Settings.get("dracoBarH", 30)              // altura da barra
     readonly property real   dracoWidthFrac: Settings.get("dracoWidthFrac", 0.8)   // fração da largura da tela (centralizada)
     readonly property real   dracoMarginTop: Settings.get("dracoMarginTop", 0)     // folga do topo (0 = colada; > 0 arredonda também em cima)
-    // modo ilha: a cápsula recolhida (e a barra expandida) flutua essa distância do topo
+    // modo DracoIsland: a cápsula recolhida (e a barra expandida) flutua essa distância do topo
     readonly property real   dracoIslandMarginTop: Settings.get("dracoIslandMarginTop", 8)
-    readonly property real   dracoIslandW: Settings.get("dracoIslandW", 260)       // largura fixa da ilha recolhida
-    // menu do lançador embutido na ilha: metade do painel padrão (a altura é
+    readonly property real   dracoIslandW: Settings.get("dracoIslandW", 260)       // largura fixa da DracoIsland recolhida
+    // menu do lançador embutido na DracoIsland: metade do painel padrão (a altura é
     // calculada no LauncherMenu como metade da altura natural com a lista cheia)
-    // O launcher embutido começa em metade do tamanho normal; +25% deixa a ilha
+    // O launcher embutido começa em metade do tamanho normal; +25% deixa a DracoIsland
     // mais confortável sem alterar a janela própria do launcher.
     readonly property real   dracoIslandMenuW: Settings.get("dracoIslandMenuW", Math.round(launcherW * 0.625))
     readonly property real   dracoIslandMenuNotesW: Settings.get("dracoIslandMenuNotesW", Math.round(launcherNotesW * 0.625))
@@ -299,7 +299,7 @@ Singleton {
     readonly property real   dracoYtmPopupH: Settings.get("dracoYtmPopupH", Settings.get("dracoHarvPopupH", 200))
     readonly property string dracoClockFormat: Settings.get("dracoClockFormat", "HH:mm")
     readonly property int    dracoAnim: Settings.get("dracoAnim", 160)             // hover/troca de estado (ms)
-    readonly property int    dracoIslandAnim: Settings.get("dracoIslandAnim", 260) // ilha: expandir/recolher (ms)
+    readonly property int    dracoIslandAnim: Settings.get("dracoIslandAnim", 260) // DracoIsland: expandir/recolher (ms)
     readonly property real   dracoBgOpacity: Settings.get("dracoBgOpacity", 0.85)  // opacidade do fundo da barra (0–1)
     readonly property real   dracoShadowBlur: Settings.get("dracoShadowBlur", 18)  // desfoque da sombra (px; 0 = sem sombra)
     readonly property real   dracoShadowOffsetY: Settings.get("dracoShadowOffsetY", 6) // deslocamento vertical da sombra (px)

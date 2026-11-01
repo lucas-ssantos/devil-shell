@@ -90,14 +90,14 @@ PanelWindow {
         ]},
         { title: "Modo do shell / Barra Draco", subs: [
             { name: "", fields: [
-                { key: "shellMode", label: "Modo (Devil, Draco ou Ilha)", ftype: "select", options: ["devil", "draco", "island"] }
+                { key: "shellMode", label: "Modo (Devil, Draco ou DracoIsland)", ftype: "select", options: ["devil", "draco", "dracoIsland"] }
             ]},
             { name: "Posicionamento", fields: [
                 { key: "dracoBarH", label: "Altura da barra", ftype: "real" },
                 { key: "dracoWidthFrac", label: "Largura (fração da tela, 0–1)", ftype: "real" },
                 { key: "dracoMarginTop", label: "Folga do topo (barra)", ftype: "real" },
-                { key: "dracoIslandMarginTop", label: "Folga do topo (ilha)", ftype: "real" },
-                { key: "dracoIslandW", label: "Largura da ilha (mín.)", ftype: "real" },
+                { key: "dracoIslandMarginTop", label: "Folga do topo (DracoIsland)", ftype: "real" },
+                { key: "dracoIslandW", label: "Largura da DracoIsland (mín.)", ftype: "real" },
                 { key: "dracoGap", label: "Folga extra barra→janelas", ftype: "real" },
                 { key: "dracoRadius", label: "Raio dos cantos de baixo", ftype: "real" },
                 { key: "dracoRoundNiri", label: "Arredondar também as janelas do niri", ftype: "bool" },
@@ -135,7 +135,7 @@ PanelWindow {
             ]},
             { name: "Animações", fields: [
                 { key: "dracoAnim", label: "Hover/estado (ms)", ftype: "int" },
-                { key: "dracoIslandAnim", label: "Ilha expandir/recolher (ms)", ftype: "int" },
+                { key: "dracoIslandAnim", label: "DracoIsland expandir/recolher (ms)", ftype: "int" },
                 { key: "dracoSlideMs", label: "Barra deslizando do topo (ms)", ftype: "int" },
                 { key: "modeSinkMs", label: "Cristais/bola afundando (ms)", ftype: "int" },
                 { key: "modeStaggerMs", label: "Escalonamento entre cristais (ms)", ftype: "int" }

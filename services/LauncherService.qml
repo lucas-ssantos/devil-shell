@@ -25,7 +25,7 @@ import "root:/"           // Config (launcherTerminal)
 Singleton {
     id: svc
 
-    // ── Estado de abertura (a LauncherWindow / o menu da ilha observam) ──
+    // ── Estado de abertura (a LauncherWindow / o menu da DracoIsland observam) ──
     property bool open: false
     property int focusInputSeq: 0
     property int commandSeq: 0
@@ -33,7 +33,7 @@ Singleton {
     property string commandStatus: ""
     property string panel: ""
     // monitor que pediu o menu (nome do output). Vazio = ainda não reivindicado:
-    // no modo ilha, a barra do monitor focado assume (ver DracoBar).
+    // no modo DracoIsland, a barra do monitor focado assume (ver DracoBar).
     property string openScreenName: ""
     function show(screenName) {
         const hasScreen = !(screenName === undefined || screenName === null)
