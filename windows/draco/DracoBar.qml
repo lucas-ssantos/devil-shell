@@ -474,7 +474,9 @@ PanelWindow {
         focus: bar.popupOpen || bar.islandExpanded || bar.islandMenuOpen
         Keys.onEscapePressed: {
             if (bar.popupOpen) bar.closePopups()
-            else if (bar.islandMenuOpen) bar.closeIslandMenu()
+            else if (bar.islandMenuOpen && LauncherService.panel !== "") {
+                islandMenu.returnToLauncher()
+            } else if (bar.islandMenuOpen) bar.closeIslandMenu()
             else if (bar.islandExpanded) bar.setIslandExpanded(false)
         }
     }
@@ -510,8 +512,11 @@ PanelWindow {
             if (bar.shown && Config.isDraco && bar.islandCollapsed)
                 bar.beginIslandMorph()
         }
+        readonly property real calendarW: 7 * Config.calendarCellSize
+            + 2 * Config.trayMenuPad + 24
         readonly property real menuW: Math.min(bar.width - 80,
-            bar.islandMenuNotesFull ? Config.dracoIslandMenuNotesW : Config.dracoIslandMenuW)
+            LauncherService.panel === "calendar" ? calendarW
+            : bar.islandMenuNotesFull ? Config.dracoIslandMenuNotesW : Config.dracoIslandMenuW)
         width: bar.islandMenuOpen ? menuW : (bar.islandCollapsed ? islandW : fullW)
         x: Math.round((bar.width - width) / 2)
         // altura: barra/ilha = dracoBarH; menu = altura natural do conteúdo do launcher

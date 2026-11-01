@@ -28,7 +28,7 @@ import "root:/"           // Config
 //   /reload        recarrega o Quickshell        /config  abre as configurações
 //   /lock          bloqueia a tela (gtklock)
 //   /reboot        reinicia o computador          /poweroff  desliga o computador
-//   /cal /mic /fone /rec /steam /discord /vesktop /OpenRP
+//   /calendario /mic /fone /rec /steam /discord /vesktop /OpenRP
 //                  abre o calendário, áudio, gravação ou menus da bandeja na Draco Bar
 //   =expressão     calculadora (=5+5 -> 10)
 // Teclado: ↑/↓ navega, Enter ativa, Esc fecha, Tab ordena (/proc),
@@ -124,7 +124,10 @@ Item {
         ? Math.max(32, effectiveMaxContentHeight - 24 - chromeHeight)
         : Config.launcherListMaxH
     // largura preferida da janela própria (a ilha usa Config.dracoIslandMenu*)
-    readonly property real preferredWidth: notesFull ? Config.launcherNotesW : Config.launcherW
+    readonly property real preferredWidth: notesFull ? Config.launcherNotesW
+        : LauncherService.panel === "calendar"
+          ? 7 * Config.calendarCellSize + 2 * Config.trayMenuPad + 24
+          : Config.launcherW
 
     // ── Modo derivado do texto ──────────────────────────
     readonly property string query: input.text
@@ -172,7 +175,7 @@ Item {
         { cmd: "/lock",   glyph: "🔒", name: "Bloquear tela",   desc: "bloquear a tela com o gtklock",         complete: false },
         { cmd: "/reboot",   glyph: "⟳", name: "Reiniciar", desc: "reiniciar o computador",  complete: false },
         { cmd: "/poweroff", glyph: "⏻", name: "Desligar",   desc: "desligar o computador",   complete: false },
-        { cmd: "/cal", glyph: "", name: "Calendário", desc: "abrir o calendário", complete: false },
+        { cmd: "/calendario", glyph: "", name: "Calendário", desc: "abrir o calendário", complete: false },
         { cmd: "/mic", glyph: "", name: "Microfone", desc: "abrir o tray do microfone", complete: false },
         { cmd: "/fone", glyph: "", name: "Fone", desc: "abrir o tray da saída de áudio", complete: false },
         { cmd: "/rec", glyph: "", name: "Gravação", desc: "iniciar ou parar a gravação", complete: false },
@@ -570,6 +573,11 @@ Item {
         return (p ?? "") === "" ? "" : "file://" + encodeURI(p)
     }
     function setQuery(t) { input.text = t; input.cursorPosition = t.length }
+    function returnToLauncher() {
+        LauncherService.closePanel()
+        setQuery("")
+        Qt.callLater(() => input.forceActiveFocus())
+    }
     function activate(it, mods) {
         if (!it || it.kind === "header") return
         if (it.kind === "app") {
@@ -610,12 +618,12 @@ Item {
             else if (it.cmd === "/lock") LauncherService.lock()
             else if (it.cmd === "/reboot") LauncherService.reboot()
             else if (it.cmd === "/poweroff") LauncherService.poweroff()
-            else if (["/cal", "/mic", "/fone", "/rec", "/steam", "/discord",
+            else if (["/calendario", "/mic", "/fone", "/rec", "/steam", "/discord",
                       "/vesktop", "/OpenRP"].indexOf(it.cmd) >= 0) {
                 if (it.cmd === "/mic" || it.cmd === "/fone") {
                     LauncherService.openPanel("audio")
                     setQuery(it.cmd + " ")
-                } else if (it.cmd === "/cal") {
+                } else if (it.cmd === "/calendario") {
                     calendarDate = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
                     LauncherService.openPanel("calendar")
                     setQuery(it.cmd + " ")
@@ -900,7 +908,8 @@ Item {
                             menu.activate(menu.results[menu.selIndex], ev.modifiers)
                             ev.accepted = true
                         } else if (ev.key === Qt.Key_Escape) {
-                            LauncherService.hide()
+                            if (menu.mode === "panel") menu.returnToLauncher()
+                            else LauncherService.hide()
                             ev.accepted = true
                         } else if (ev.key === Qt.Key_Tab) {
                             if (menu.mode === "proc") menu.cycleSort()
@@ -1075,7 +1084,7 @@ Item {
             }
             Rectangle { visible: menu.mode === "proc"; width: col.width; height: 1; color: Config.launcherBorder }
 
-            // ── /cal: calendário mensal ──
+            // ── /calendario: calendário mensal ──
             Item {
                 id: calendarBox
                 visible: menu.mode === "panel" && LauncherService.panel === "calendar"
@@ -1096,7 +1105,7 @@ Item {
                                                      menu.calendarDate.getMonth() + 1, 1)
                         ev.accepted = true
                     } else if (ev.key === Qt.Key_Escape) {
-                        LauncherService.hide()
+                        menu.returnToLauncher()
                         ev.accepted = true
                     }
                 }

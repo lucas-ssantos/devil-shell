@@ -44,7 +44,7 @@ para usar o formato **barra** fixa, colada na borda (ajuste em "Formato da Draco
     `dracoIslandW`/`dracoIslandMarginTop`, a do menu em `dracoIslandMenuW`/
     `dracoIslandMenuNotesW`, e a animação em `dracoIslandAnim`.
     Os indicadores, cápsulas, tray e CAVA são somente visuais; ações e seleção de conteúdo são
-    feitas pelo launcher, usando os comandos `/cal`, `/mic`, `/fone`, `/rec`, `/steam`,
+    feitas pelo launcher, usando os comandos `/calendario`, `/mic`, `/fone`, `/rec`, `/steam`,
     `/discord`, `/vesktop` e `/OpenRP`. Dispositivos de áudio e menus da bandeja aparecem dentro
     do próprio launcher, com seleção por teclado.
   - **Barra** (`dracoStyle: "bar"`): barra fixa, colada no topo (ou com `dracoMarginTop`), com todos
