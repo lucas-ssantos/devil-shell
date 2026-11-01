@@ -218,8 +218,8 @@ shell / Barra Draco" da SettingsWindow também troca.
 - **Dois formatos (`Config.dracoStyle`):** `"island"` (padrão) ou `"bar"`, persistido em
   `dracoStyle` e editável em "Formato da Draco Bar" na SettingsWindow. No modo ilha
   (`Config.dracoIsland`) a DracoBar nasce recolhida (`islandExpanded = false`) e só o `Text` do
-  relógio fica visível. **Esquerdo** abre o menu do lançador embutido (`islandMenuOpen`, ver
-  [LauncherMenu.qml](menus/LauncherMenu.qml)); **direito** abre a barra inteira
+  relógio fica visível. **Direito** abre o menu do lançador embutido (`islandMenuOpen`, ver
+  [LauncherMenu.qml](menus/LauncherMenu.qml)); **esquerdo** abre a barra inteira
   (`islandExpanded = true`), que revela os três chips e o CAVA por `contentReveal` quando a largura
   animada passa de ~85% da barra final (evita conteúdo transbordando durante a expansão). No menu a
   largura vai de `dracoIslandW`/relógio até `Config.dracoIslandMenuW` (ou

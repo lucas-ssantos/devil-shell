@@ -27,6 +27,7 @@ Singleton {
 
     // ── Estado de abertura (a LauncherWindow / o menu da ilha observam) ──
     property bool open: false
+    property int focusInputSeq: 0
     // monitor que pediu o menu (nome do output). Vazio = ainda não reivindicado:
     // no modo ilha, a barra do monitor focado assume (ver DracoBar).
     property string openScreenName: ""
@@ -39,6 +40,7 @@ Singleton {
         open = true
     }
     function hide()   { open = false }
+    function requestInputFocus() { focusInputSeq++ }
     function toggle(screenName) {
         // mesmo monitor (ou sem monitor definido) = fecha; outro monitor = move o menu
         if (open && (screenName === undefined || screenName === null || screenName === ""
@@ -735,8 +737,8 @@ Singleton {
     // ⚠️ NÃO nomear uma função IPC de "show": o CLI engole (`qs ipc show` é subcomando).
     IpcHandler {
         target: "launcher"
-        function toggle(): void { svc.toggle() }
-        function open(): void   { svc.show() }
+        function toggle(): void { svc.toggle(); if (svc.open) svc.requestInputFocus() }
+        function open(): void   { svc.show(); svc.requestInputFocus() }
         function close(): void  { svc.hide() }
     }
 }

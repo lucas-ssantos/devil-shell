@@ -37,9 +37,9 @@ para usar o formato **barra** fixa, colada na borda (ajuste em "Formato da Draco
 - **Modo Draco** (`Mod+Ctrl+Return`, `qs ipc call mode toggle`, ou a janela de configurações):
   barra no topo por monitor, em dois formatos (ajuste em **"Formato da Draco Bar"**):
   - **Ilha** (padrão, `dracoStyle: "island"`): cápsula no topo-centro flutuando com só o relógio.
-    **Clique esquerdo** abre o **menu do lançador embutido** (a cápsula cresce no lugar e vira o
-    painel de busca/lista, com **metade** da largura/altura do lançador padrão); **clique direito**
-    revela a barra inteira (todos os widgets), e um novo direito recolhe. Clicar fora ou **ESC**
+    **Clique direito** abre o **menu do lançador embutido** (a cápsula cresce no lugar e vira o
+    painel de busca/lista); **clique esquerdo** revela a barra inteira (todos os widgets), e um
+    novo esquerdo recolhe. Clicar fora ou **ESC**
     fecha o menu/popup aberto ou recolhe a ilha. A largura mínima e a folga do topo ficam em
     `dracoIslandW`/`dracoIslandMarginTop`, a do menu em `dracoIslandMenuW`/
     `dracoIslandMenuNotesW`, e a animação em `dracoIslandAnim`.

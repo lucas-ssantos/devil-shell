@@ -545,6 +545,13 @@ Item {
             handledOpen = false
         }
     }
+    Connections {
+        target: LauncherService
+        function onFocusInputSeqChanged() {
+            if (menu.active && menu.isOpen && !menu.notesFull)
+                Qt.callLater(() => input.forceActiveFocus())
+        }
+    }
     // entrar no modo /dir pela 1ª vez carrega o $HOME; /proc liga o refresh (Timer)
     onModeChanged: {
         if (mode === "files" && LauncherService.cwd === "")

@@ -19,8 +19,8 @@ import "root:/"                 // Config (raiz)
 // Dois FORMATOS (Config.dracoStyle):
 //   "bar"    = barra fixa, colada no topo (dracoMarginTop), com todos os widgets à vista.
 //   "island" = cápsula pequena no topo-centro, flutuando (dracoIslandMarginTop), com SÓ o
-//              relógio. ESQUERDO abre o menu do lançador embutido (a cápsula cresce até o
-//              painel); DIREITO expande/recolhe a barra inteira no lugar, revelando os chips.
+//              relógio. DIREITO abre o menu do lançador embutido (a cápsula cresce até o
+//              painel); ESQUERDO expande/recolhe a barra inteira no lugar, revelando os chips.
 // Os widgets são "chapados" (sem pílula própria) dentro de três chips discretos:
 //   Esquerda: lançador · relógio (popup do calendário) · recursos RAM/CPU (popup do
 //             sistema) · temperatura da CPU (popup de temperaturas)
@@ -40,12 +40,12 @@ PanelWindow {
     property int menuCount: 0   // nº de cristais do modo devil (p/ esperar o afundar deles antes de entrar)
 
     // ── Formato ILHA (Config.dracoIsland) ──
-    // Recolhida = só a cápsula com o relógio; ESQUERDO abre o MENU DO LANÇADOR
-    // embutido (a ilha cresce no lugar), DIREITO abre a barra inteira (todos os
+    // Recolhida = só a cápsula com o relógio; DIREITO abre o MENU DO LANÇADOR
+    // embutido (a ilha cresce no lugar), ESQUERDO abre a barra inteira (todos os
     // widgets). O estado não persiste: entrar no draco (ou trocar o formato)
     // sempre começa recolhido.
     readonly property bool islandMode: Config.dracoIsland
-    property bool islandExpanded: false   // barra inteira (direito)
+    property bool islandExpanded: false   // barra inteira (esquerdo)
     // largura do editor de notas dentro do menu (o LauncherMenu avisa quando entra/sai)
     property bool islandMenuNotesFull: false
     readonly property bool islandMenuOpen: bar.islandMode && LauncherService.open
@@ -129,7 +129,7 @@ PanelWindow {
         islandExpanded = v
     }
     function toggleIsland() { setIslandExpanded(!islandExpanded) }
-    // menu do lançador embutido (esquerdo na ilha / botão do lançador)
+    // menu do lançador embutido (direito na ilha / botão do lançador)
     function openIslandMenu() {
         if (!islandMode) { LauncherService.show(); return }
         if (islandExpanded) setIslandExpanded(false)
@@ -614,7 +614,7 @@ PanelWindow {
 
         // scroll no fundo (e nos widgets que não consomem a roda) → workspace deste monitor;
         // com popup aberto, clique no fundo da barra também fecha tudo. No modo ilha:
-        // esquerdo = menu do lançador (recolhida) / recolhe (barra aberta); direito = barra.
+        // direito = menu do lançador; esquerdo = barra inteira.
         MouseArea {
             anchors.fill: parent
             acceptedButtons: (bar.popupOpen || bar.islandMode) ? (Qt.LeftButton | Qt.RightButton) : Qt.NoButton
@@ -628,14 +628,13 @@ PanelWindow {
                     return
                 }
                 if (!bar.islandMode) return
-                if (mouse.button === Qt.RightButton) {
+                if (mouse.button === Qt.LeftButton) {
                     if (bar.islandMenuOpen) bar.closeIslandMenu()
-                    if (bar.islandExpanded) bar.setIslandExpanded(false)
-                    else bar.setIslandExpanded(true)   // direito = barra inteira
+                    bar.setIslandExpanded(!bar.islandExpanded)   // esquerdo = barra inteira
                     return
                 }
                 if (bar.islandExpanded) bar.setIslandExpanded(false)
-                else if (!bar.islandMenuOpen) bar.openIslandMenu()   // esquerdo = menu
+                if (!bar.islandMenuOpen) bar.openIslandMenu()       // direito = menu
             }
         }
 
@@ -1016,7 +1015,7 @@ PanelWindow {
             onClicked: bar.toggleYtmPopup()
         }
 
-        // ══ Menu do lançador embutido (esquerdo na ilha / botão do lançador) ══
+        // ══ Menu do lançador embutido (direito na ilha / botão do lançador) ══
         // O corpo da ilha cresce até o tamanho do menu; o painel em si fica transparente
         // (fundo/borda/raio vêm do bodyRect) e o conteúdo só surge no fim da expansão.
         LauncherMenu {
