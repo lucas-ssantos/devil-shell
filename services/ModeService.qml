@@ -22,8 +22,8 @@ Singleton {
         Settings.set("shellMode", m)   // mesma pasta (services): sem import
     }
     function toggle() {
-        if (Config.isDevil) setMode("island")
-        else if (Config.isIsland) setMode("draco")
+        if (Config.isDevil) setMode("draco")
+        else if (Config.isDraco) setMode("island")
         else setMode("devil")
     }
 

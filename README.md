@@ -184,7 +184,7 @@ pkill quickshell; qs     # reinicia
 Keybinds no `config.kdl` do niri: `Mod+Space` sempre abre/fecha o lançador
 (`spawn "qs" "ipc" "call" "launcher" "toggle"`), `Ctrl+Space` alterna DracoBar ↔ Ilha
 (`spawn "qs" "ipc" "call" "draco" "toggle"`). O comando `mode toggle` continua
-percorrendo Devil → Ilha → Draco. O atalho `Mod+X` executa esse comando e rota entre
+percorrendo Devil → DracoBar → Ilha → Devil. O atalho `Mod+X` executa esse comando e rota entre
 os três modos (`spawn "qs" "ipc" "call" "mode" "toggle"`).
 
 Em uso normal o `qs` é lançado pelo niri (`spawn-at-startup "qs"` no `~/.config/niri/config.kdl`);
