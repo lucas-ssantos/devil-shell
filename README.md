@@ -39,9 +39,10 @@ acontece somente com `Mod+Ctrl+X`.
    **Centro:** título da janela ativa do monitor (com ícone do app); sem janela, indicadores dos workspaces.
    **Direita:** saída, microfone, gravação, lock/idle, configurações e bandeja. Os widgets
    e popups são interativos neste modo. A onda do CAVA também abre o **popup do YouTube Music**
-  (play/pause, anterior/próxima, seek e volume da aba do YTM no Zen Browser Flatpak). Uma
-  ponte local controla a aba que já está aberta — sem duplicar — e só abre uma nova se não houver
-  nenhuma; o play também retoma a faixa pausada ou inicia alguma música.
+  (play/pause, anterior/próxima, seek e volume da aba do YTM no Helium). Uma
+  ponte local controla a aba quando o userscript está conectado e só abre uma nova se a aba
+  já não estiver detectada pela ponte ou pelo MPRIS; o play também retoma a faixa pausada ou
+  inicia alguma música.
   - **Modo DracoIsland** (`qs ipc call mode dracoIsland`): cápsula recolhida; seus widgets e popups não
     são clicáveis. Clique direito abre o launcher embutido. `Mod+Ctrl+X` alterna para o Draco.
   O modo fica salvo em `shellMode` no `settings.json`.
@@ -87,7 +88,7 @@ o resto do shell (cada `Process` falha isolado, só aquele recurso fica inerte).
 | **[Quickshell](https://quickshell.org)** | runtime QML do shell (Wayland/`wlroots`, Pipewire, DBus, SystemTray, Polkit, Mpris). Comando `qs`. Normalmente compilado da fonte / repositório próprio (não está no `apt`). |
 | **[Niri](https://github.com/YaLTeR/niri)** | o compositor; o shell inteiro gira em torno do IPC `niri msg` (`event-stream`, `workspaces`/`windows`/`outputs`, `action spawn-sh`, `focus-*`, `screenshot`, `power-*-monitors`, `load-config-file`). |
 | **coreutils / sh / grep / sed / gawk / findutils / procps** | usados o tempo todo em scripts inline (`sh -c`, `find`, `awk`, `sed`, `cat`, `ps`, `pgrep`/`pkill`, `kill`) por praticamente todo serviço — já vêm em qualquer instalação base do Debian. |
-| **python3** | interpretador dos helpers Python do projeto: o patch do `layout` do niri em `ThemeExport.qml` ([`niriLayoutPatchPy()`](services/ThemeExport.qml)), o seletor de arquivos/pastas ([`services/portal-pick.py`](services/portal-pick.py), usado pela janela de configurações) e a ponte do YouTube Music ([`services/ytm_bridge.py`](services/ytm_bridge.py)). Sem `python3` no PATH, os dois primeiros pulam silenciosamente e o popup do YTM fica só no fallback MPRIS. O `python3-lz4` acelera a leitura do session store, mas há um descompressor LZ4 puro embutido. |
+| **python3** | interpretador dos helpers Python do projeto: o patch do `layout` do niri em `ThemeExport.qml` ([`niriLayoutPatchPy()`](services/ThemeExport.qml)), o seletor de arquivos/pastas ([`services/portal-pick.py`](services/portal-pick.py), usado pela janela de configurações) e a ponte do YouTube Music ([`services/ytm_bridge.py`](services/ytm_bridge.py)). Sem `python3` no PATH, os dois primeiros pulam silenciosamente e o popup do YTM fica só no fallback MPRIS. |
 | **python3-gi** (PyGObject, módulos `GLib`/`Gio`) | só para o `portal-pick.py` — fala com o `xdg-desktop-portal` via DBus (`Gio.bus_get_sync`). |
 | **Uma Nerd Font** | ícones dos cristais/cápsulas/notificações/lançador (`Config.iconFont`). O padrão de fábrica é **JetBrainsMono Nerd Font**, mas qualquer Nerd Font serve — é só trocar `Config.iconFont`/`iconFont` no `settings.json`. |
 
@@ -103,12 +104,12 @@ o resto do shell (cada `Process` falha isolado, só aquele recurso fica inerte).
 | **Foco de janela pela bandeja/notificação** | nenhuma dependência extra — só `niri msg --json windows` + `action focus-window` (já cobertos pelo núcleo). |
 | **Bandeja (system tray)** | apps que exponham **StatusNotifierItem** (Discord/Vesktop, Steam…); para tray icons **XEmbed puro** (ex.: launchers de jogos via Proton/Wine) é preciso o proxy **xembedsniproxy** rodando (subido pelo `session.sh`). |
 | **Sensores** (`SensorsService` → popups de RAM/temperatura/CPU/VRAM) | nada além de coreutils/awk — lê direto `/sys/class/hwmon` (drivers de kernel `k10temp`/`amdgpu`; ajuste o `case` se a CPU/GPU for outra), `/proc/stat`, `/proc/meminfo` e `/sys/class/drm/card0/device/mem_info_vram_*` (exclusivo do driver `amdgpu`). |
-| **Popup do YouTube Music** (`YouTubeMusicPopup`, clique na onda do CAVA no modo Draco) | **Zen Browser via Flatpak** (`app.zen_browser.zen`) com a aba `music.youtube.com`, **Tampermonkey** e o userscript `services/ytm_bridge.user.js` instalado (ver abaixo) — a ponte local (`services/ytm_bridge.py`, subida pelo próprio shell) detecta a aba aberta pelo `zen-sessions.jsonlz4` e controla o player pelo userscript, mesmo em segundo plano. Sem o userscript, o popup cai no **MPRIS nativo** do Zen/Firefox (só a Media Session ativa) e, se a aba existir, não abre outra: mostra o atalho de instalação. O `python3-lz4` é opcional (há um descompressor LZ4 puro embutido). |
+| **Popup do YouTube Music** (`YouTubeMusicPopup`, clique na onda do CAVA no modo Draco) | **Helium** (comando `helium`) com a aba `music.youtube.com`, **Tampermonkey** e o userscript `services/ytm_bridge.user.js` instalado (ver abaixo) — a ponte local (`services/ytm_bridge.py`, subida pelo próprio shell) controla a aba pelo userscript, mesmo em segundo plano. Sem o userscript, o popup tenta usar o **MPRIS do Helium/Chromium**, quando disponível; a aba é considerada detectada quando a ponte ou MPRIS a identifica. |
 | **Clima** (`WeatherService`, cápsula do topo) | **curl** + rede até `wttr.in`. |
 | **Tradução** (clique direito na engrenagem do cristal Sistema) | **DeepL API Free** (até 500 mil caracteres/mês). Requer uma chave em `DeepLAPI=...` no `.env` ao lado de `shell.qml`, Python 3 e internet; o texto enviado é processado pelo DeepL. O `.env` é ignorado pelo Git. |
 | **Gravação de tela** | **gpu-screen-recorder** (setup único de capability, ver abaixo) + **procps** (`pgrep`/`pkill`, para detectar/parar gravação ativa). |
 | **Papel de parede** (`/bg`) | **[Skwd-wall v2](https://github.com/liixini/skwd-wall)** (`skwd-wall-v2` + daemon `skwd-walld`). O upstream marca Debian como WIP; siga as instruções de instalação e dependências do projeto (incluindo `ffmpeg` para miniaturas de vídeo). |
-| **Lançador — modo `/dir`** | **VLC** (abre imagens/vídeos/áudio) e, para PDF, **Zen Browser via Flatpak** (`flatpak run --file-forwarding app.zen_browser.zen`, `flatpak` precisa estar instalado e com o app.zen_browser.zen instalado). |
+| **Lançador — modo `/dir`** | **VLC** (abre imagens/vídeos/áudio) e **Helium** (abre PDFs; comando `helium`). |
 | **Lançador — modo `/color-picker`** | **grim** (screenshot Wayland) + **slurp** (seleção de ponto na tela) + **ImageMagick** (`magick`/`convert`, lê o pixel) + **wl-clipboard** (`wl-copy`, para copiar o hex/rgb salvo). |
 | **Lançador — `Terminal=true`** nos `.desktop` | um terminal (padrão `Config.launcherTerminal` = **kitty**, chamado como `kitty -e <argv>`; trocável no `settings.json`). |
 | **Janela de configurações — campos de pasta/imagem** (seletor de arquivo) | **xdg-desktop-portal** + backend **xdg-desktop-portal-gtk** registrado para `org.freedesktop.portal.FileChooser` (o backend `gnome` falha sob Niri, ver `~/.config/xdg-desktop-portal/portals.conf`) — além de python3-gi acima. |
@@ -119,15 +120,16 @@ o resto do shell (cada `Process` falha isolado, só aquele recurso fica inerte).
 
 O popup controla a aba do YTM por uma ponte local, composta por:
 
-- **`services/ytm_bridge.py`** — servidor em `127.0.0.1:26541`; o shell o inicia sozinho.
-  Além da fila de comandos, lê o `zen-sessions.jsonlz4` do Zen para saber se já existe
-  uma aba do `music.youtube.com` aberta (assim o popup não abre outra).
+- **`services/ytm_bridge.py`** — servidor em `127.0.0.1:26541`; o shell o inicia sozinho
+  e mantém a fila de comandos. A aba é detectada quando o userscript conecta ou quando
+  o fallback MPRIS identifica o player.
 - **`services/ytm_bridge.user.js`** — userscript que roda dentro da aba do YTM pelo
   **Tampermonkey**, publica o estado da faixa e executa play/pause/anterior/próxima/seek/volume.
 
-Com o shell rodando, abra **`http://127.0.0.1:26541/ytm_bridge.user.js`** no Zen (ou clique no
-aviso “Instale o userscript — clique aqui” no próprio popup) e confirme a instalação no
-Tampermonkey. O servidor também serve o script nessa URL justamente para facilitar.
+Para instalar no Helium, abra **`http://127.0.0.1:26541/ytm_bridge.user.js`** com o shell rodando
+e confirme a instalação no Tampermonkey. Se precisar instalar manualmente, copie o conteúdo de
+[`services/ytm_bridge.user.js`](services/ytm_bridge.user.js) para um userscript novo. O guia,
+incluindo como verificar a conexão, está em [`services/README.md`](services/README.md).
 
 Instalação no Debian (exemplo; nomes podem variar):
 
@@ -152,8 +154,8 @@ systemctl --user enable --now skwd-walld.service
 # xembedsniproxy: costuma vir no pacote do plasma-workspace (ou lxqt-*/kde) — se não estiver
 # no apt como pacote próprio, procure em `apt-file search xembedsniproxy`.
 
-# Zen Browser (modo /dir do lançador, só PDFs):
-flatpak install --user flathub app.zen_browser.zen
+# Helium Browser (modo /dir do lançador e popup do YouTube Music):
+# instale o Helium pelo método oficial; o executável deve estar no PATH como `helium`.
 
 # adw-gtk3-dark (corrige o diálogo nativo do xdg-desktop-portal-gtk sob paleta escura — opcional):
 flatpak install --user flathub org.gtk.Gtk3theme.adw-gtk3-dark

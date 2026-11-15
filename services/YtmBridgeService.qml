@@ -3,26 +3,24 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 
-// Ponte local com a aba do YouTube Music no Zen.
+// Ponte local com a aba do YouTube Music no Helium.
 //
 // O shell sobe services/ytm_bridge.py, que:
-//   • lê o zen-sessions.jsonlz4 para saber se já existe uma aba do YTM aberta
-//     (mesmo antes do userscript conectar);
 //   • guarda o estado publicado pelo userscript (services/ytm_bridge.user.js)
 //     e a fila de comandos (play/pause/next/previous/seek/volume).
 //
 // O userscript é quem fala com o player de verdade. Aqui cuidamos do ciclo do
 // processo Python e do polling de /state. Sem a ponte, o MediaService cai no
-// MPRIS do Zen (que só controla a Media Session ativa).
+// MPRIS do Helium, quando disponível.
 Singleton {
     id: root
 
     readonly property string baseUrl: "http://127.0.0.1:26541"
 
     property bool available: false      // servidor Python respondeu
-    property bool ready: false          // já deu para saber se há aba aberta
+    property bool ready: false          // servidor respondeu ou esgotou as tentativas iniciais
     property bool connected: false      // userscript publicando estado
-    property bool hasYtmTab: false      // session store do Zen tem aba do YTM
+    property bool hasYtmTab: false      // userscript do YTM está publicando estado
     property int ytmTabCount: 0
 
     property string title: ""

@@ -10,7 +10,7 @@ import "root:/"           // Config (launcherTerminal)
 //     persistida em ~/.config/quickshell/launcher-usage.json ("mais usados");
 //   • o lançamento via `niri msg action spawn-sh` (env Wayland correto, ver CLAUDE.md);
 //   • a navegação de arquivos do modo /dir (find por diretório, imagem/vídeo/áudio/pdf)
-//     → VLC (imagem/vídeo/áudio) ou Zen Browser (pdf, via flatpak --file-forwarding);
+//     → VLC (imagem/vídeo/áudio) ou Helium (pdf);
 //   • a lista de processos do modo /proc (ps) + finalizar (kill);
 //   • as notas do modo /notes (um .txt por nota em Config.launcherNotesDir; o nome
 //     da nota é a 1ª linha do arquivo) + o editor de texto EMBUTIDO, com rascunhos
@@ -200,13 +200,12 @@ Singleton {
         }
     }
 
-    // abre imagem/vídeo/áudio no VLC; PDF no Zen Browser (flatpak — --file-forwarding
-    // usa o portal de documentos, então funciona mesmo fora do filesystem liberado ao
-    // sandbox, ex.: xdg-download). Sempre pelo compositor (app gráfico, ver CLAUDE.md).
+    // abre imagem/vídeo/áudio no VLC; PDF no Helium. Sempre pelo compositor
+    // (app gráfico, ver CLAUDE.md).
     function openFile(path) {
         const ext = extOf(path.substring(path.lastIndexOf("/") + 1))
         if (pdfExts.indexOf(ext) >= 0)
-            spawn("exec flatpak run --file-forwarding app.zen_browser.zen @@u file://" + shq(path) + " @@")
+            spawn("exec helium " + shq(path))
         else
             spawn("exec vlc " + shq(path))
         hide()

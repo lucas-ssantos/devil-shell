@@ -253,7 +253,7 @@ PopupWindow {
                                             if (root.player && root.player.trackArtist) return root.player.trackArtist
                                             if (MediaService.ytmStatusHint) return MediaService.ytmStatusHint
                                             if (root.player) return "Aguardando o player"
-                                            return "Abra o YTM no Zen e dê play"
+                                            return "Abra o YTM no Helium e dê play"
                                         }
                                         color: Config.dracoSub
                                         font.pixelSize: Config.dracoTextSize

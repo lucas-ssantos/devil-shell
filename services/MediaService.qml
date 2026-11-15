@@ -8,7 +8,7 @@ import QtQuick
 // senão o primeiro) e seus dados, para a cápsula do topo mostrar o que toca.
 //
 // O popup do YouTube Music usa a ponte local (YtmBridgeService) quando o userscript
-// está conectado; sem ela, cai no MPRIS do Zen (que só expõe a Media Session ativa).
+// está conectado; sem ela, cai no MPRIS do Helium (quando disponível).
 Singleton {
     id: svc
 
@@ -18,15 +18,15 @@ Singleton {
         return ps.length > 0 ? ps[0] : null
     }
 
-    // Player MPRIS do YouTube Music no Zen. O navegador publica UMA Media Session
-    // por instância (Identity "Mozilla zen", URL da faixa em xesam:url); filtramos
-    // pela URL para não pegar um vídeo comum do YouTube na mesma aba/navegador.
+    // Player MPRIS do YouTube Music no Helium/Chromium. Filtramos pela URL para
+    // não pegar um vídeo comum do YouTube na mesma aba/navegador.
     function isYtmPlayer(p) {
         if (!p) return false
         const identity = (p.identity || "").toLowerCase()
         const dbusName = (p.dbusName || "").toLowerCase()
-        const isBrowser = identity.indexOf("zen") >= 0 || identity.indexOf("firefox") >= 0
-            || dbusName.indexOf("org.mpris.mediaplayer2.firefox.") === 0
+        const isBrowser = identity.indexOf("helium") >= 0 || identity.indexOf("chromium") >= 0
+            || dbusName.indexOf("org.mpris.mediaplayer2.helium.") === 0
+            || dbusName.indexOf("org.mpris.mediaplayer2.chromium.") === 0
         if (!isBrowser) return false
         const url = p.metadata ? (p.metadata["xesam:url"] || "") : ""
         return String(url).indexOf("music.youtube.com") >= 0
@@ -119,8 +119,7 @@ Singleton {
         return YtmBridgeService.connected || YtmBridgeService.hasYtmTab || ytmMprisPlayer !== null
     }
 
-    // Abre uma aba SÓ se não houver nenhuma do YTM. A detecção vem do session
-    // store do Zen (servidor Python), então uma aba já aberta não é duplicada.
+    // Abre o YTM somente quando a ponte e o MPRIS não detectam uma aba/player.
     function startYtmIfNeeded() {
         if (ytmTabKnown() || ytmLaunching) return
         if (!YtmBridgeService.ready) {
@@ -137,7 +136,7 @@ Singleton {
         ytmLaunching = true
         launchProc.exec([
             "niri", "msg", "action", "spawn-sh", "--",
-            "if command -v flatpak >/dev/null 2>&1; then exec flatpak run app.zen_browser.zen 'https://music.youtube.com'; else exec xdg-open 'https://music.youtube.com'; fi"
+            "if command -v helium >/dev/null 2>&1; then exec helium 'https://music.youtube.com'; else exec xdg-open 'https://music.youtube.com'; fi"
         ])
         launchTimer.start()
     }
@@ -206,13 +205,13 @@ Singleton {
         if (ytmMprisPlayer && ytmMprisPlayer.volumeSupported) ytmMprisPlayer.volume = value
     }
 
-    // Abre a página de instalação do userscript no Zen (Tampermonkey intercepta).
+    // Abre a página de instalação do userscript no Helium (Tampermonkey intercepta).
     function openYtmBridgeScript() {
         if (!YtmBridgeService.available) return
         const url = YtmBridgeService.baseUrl + "/ytm_bridge.user.js"
         scriptProc.exec([
             "niri", "msg", "action", "spawn-sh", "--",
-            "if command -v flatpak >/dev/null 2>&1; then exec flatpak run app.zen_browser.zen '" + url + "'; else exec xdg-open '" + url + "'; fi"
+            "if command -v helium >/dev/null 2>&1; then exec helium '" + url + "'; else exec xdg-open '" + url + "'; fi"
         ])
     }
 

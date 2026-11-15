@@ -498,7 +498,7 @@ PanelWindow {
         closePopups(ytmPopup)
         ytmPopup.openAt(panel.x + panel.width / 2, panel.y + panel.height)
         // Só abre uma aba se não houver nenhuma do YTM (o serviço consulta o
-        // session store do Zen antes de lançar o navegador).
+        // estado da ponte/MPRIS antes de lançar o navegador).
         MediaService.startYtmIfNeeded()
     }
     function openYtmPopupAfterLauncher() {

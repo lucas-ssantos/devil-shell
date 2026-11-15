@@ -1,22 +1,19 @@
 #!/usr/bin/env python3
-"""Ponte local entre o shell (QML) e a aba do YouTube Music no Zen.
+"""Ponte local entre o shell (QML) e a aba do YouTube Music no Helium.
 
 O shell inicia este servidor em 127.0.0.1:26541. O userscript
-(services/ytm_bridge.user.js, instalado no Tampermonkey do Zen) faz polling de
+(services/ytm_bridge.user.js, instalado no Tampermonkey do Helium) faz polling de
 /commands e publica o estado da aba em /state. O shell consulta /state e envia
 comandos por /command.
 
-Além disso, o servidor lê o zen-sessions.jsonlz4 para saber se existe uma aba do
-YTM aberta mesmo quando o userscript ainda não conectou. Isso evita que o popup
-abra uma segunda aba quando o player MPRIS não está disponível.
+O estado da aba é conhecido quando o userscript conecta; o fallback MPRIS é
+consultado diretamente pelo shell.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
-import struct
 import sys
 import threading
 import time
@@ -37,244 +34,6 @@ _lock = threading.Lock()
 _clients: dict[str, dict] = {}
 _commands: dict[str, list[dict]] = {}
 _next_command_id = 1
-
-_session_cache_key: tuple | None = None
-_session_cache: dict = {
-    "hasYtmTab": False,
-    "ytmTabCount": 0,
-    "sessionFile": "",
-    "sessionError": "",
-}
-
-_browser_cache_at = 0.0
-_browser_cache = True
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Leitura do session store do Zen (mozLz4)
-# ─────────────────────────────────────────────────────────────────────────────
-
-def _lz4_block_decompress(src: bytes, expected: int) -> bytes:
-    """Descompacta um bloco LZ4 cru (fallback sem o módulo python3-lz4)."""
-    out = bytearray()
-    i, n = 0, len(src)
-    while i < n:
-        token = src[i]
-        i += 1
-
-        literal_len = token >> 4
-        if literal_len == 15:
-            while True:
-                b = src[i]
-                i += 1
-                literal_len += b
-                if b != 255:
-                    break
-
-        if literal_len:
-            out += src[i:i + literal_len]
-            i += literal_len
-        if i >= n:
-            break
-
-        if i + 2 > n:
-            raise ValueError("bloco LZ4 truncado (offset)")
-        offset = src[i] | (src[i + 1] << 8)
-        i += 2
-        if offset == 0 or offset > len(out):
-            raise ValueError("offset LZ4 inválido")
-
-        match_len = token & 0x0F
-        if match_len == 15:
-            while True:
-                b = src[i]
-                i += 1
-                match_len += b
-                if b != 255:
-                    break
-        match_len += 4
-
-        start = len(out) - offset
-        for j in range(match_len):
-            out.append(out[start + j])
-
-    if expected and len(out) != expected:
-        raise ValueError(f"tamanho LZ4 inesperado: {len(out)} != {expected}")
-    return bytes(out)
-
-
-def _decompress_mozlz4(data: bytes) -> bytes:
-    """Descompacta o formato mozLz40 usado pelo Firefox/Zen."""
-    if len(data) < 12 or data[:8] != b"mozLz40\0":
-        raise ValueError("arquivo não é mozLz4")
-    size = struct.unpack("<I", data[8:12])[0]
-    payload = data[12:]
-    try:
-        import lz4.block  # type: ignore
-        return lz4.block.decompress(payload, uncompressed_size=size)
-    except ImportError:
-        return _lz4_block_decompress(payload, size)
-
-
-def _session_candidates() -> list[Path]:
-    home = Path.home()
-    roots = [
-        home / ".var/app/app.zen_browser.zen/config/zen",
-        home / ".var/app/app.zen_browser.zen/.zen",
-        home / ".zen",
-        home / ".config/zen",
-        home / ".mozilla/zen",
-    ]
-    patterns = (
-        "*/zen-sessions.jsonlz4",
-        "*/sessionstore-backups/recovery.jsonlz4",
-        "*/sessionstore.jsonlz4",
-    )
-    found: list[Path] = []
-    for root in roots:
-        if not root.is_dir():
-            continue
-        for pattern in patterns:
-            found.extend(root.glob(pattern))
-    return found
-
-
-def _session_file() -> Path | None:
-    candidates = [p for p in _session_candidates() if p.is_file()]
-    if not candidates:
-        return None
-
-    newest = max(candidates, key=lambda p: p.stat().st_mtime)
-    # O zen-sessions.jsonlz4 é o store específico do Zen (menor e sem o lixo do
-    # sessionstore do Firefox). Se ele estiver atualizado, prefira-o; senão fica
-    # com o arquivo mais recente (recovery/sessionstore) como fallback.
-    zen_sessions = [p for p in candidates if p.name == "zen-sessions.jsonlz4"]
-    if zen_sessions:
-        best_zen = max(zen_sessions, key=lambda p: p.stat().st_mtime)
-        try:
-            if newest.stat().st_mtime - best_zen.stat().st_mtime <= 60:
-                return best_zen
-        except OSError:
-            pass
-    return newest
-
-
-def _url_is_ytm(url: object) -> bool:
-    if not isinstance(url, str):
-        return False
-    return url.startswith("https://music.youtube.com/") or url == "https://music.youtube.com"
-
-
-def _count_ytm_tabs(obj: dict) -> int:
-    tabs: list[dict] = []
-    if isinstance(obj.get("tabs"), list):          # Zen (zen-sessions.jsonlz4)
-        tabs = obj["tabs"]
-    elif isinstance(obj.get("windows"), list):     # Firefox (sessionstore*.jsonlz4)
-        for window in obj["windows"]:
-            if isinstance(window, dict) and isinstance(window.get("tabs"), list):
-                tabs.extend(window["tabs"])
-
-    count = 0
-    for tab in tabs:
-        if not isinstance(tab, dict):
-            continue
-        # Glance é uma prévia transitória, não uma aba de verdade.
-        if tab.get("zenIsGlance"):
-            continue
-        entries = tab.get("entries")
-        if not isinstance(entries, list):
-            continue
-        if any(_url_is_ytm(entry.get("url")) for entry in entries if isinstance(entry, dict)):
-            count += 1
-    return count
-
-
-def _zen_running() -> bool:
-    """Diz se o processo principal do Zen está rodando.
-
-    O session store continua no disco depois que o navegador fecha, então sem
-    esta checagem uma aba antiga do YTM seria considerada \"aberta\" para sempre
-    (e o popup nunca abriria o navegador de novo).
-    """
-    global _browser_cache_at, _browser_cache
-
-    now = _now()
-    if now - _browser_cache_at < 1.0:
-        return _browser_cache
-
-    running = False
-    try:
-        for entry in Path("/proc").iterdir():
-            if not entry.name.isdigit():
-                continue
-            try:
-                raw = (entry / "cmdline").read_bytes()
-            except OSError:
-                continue
-            if not raw:
-                continue
-            parts = raw.split(b"\0")
-            exe = os.path.basename(parts[0].decode("utf-8", "replace")).lower()
-            if exe not in ("zen", "zen-bin"):
-                continue
-            joined = b" ".join(parts).lower()
-            if b"-contentproc" in joined:  # subprocessos do navegador
-                continue
-            running = True
-            break
-    except OSError:
-        # Sem /proc (ou sem permissão), não bloqueia a detecção pela sessão.
-        running = True
-
-    _browser_cache_at = now
-    _browser_cache = running
-    return running
-
-
-def _session_info() -> dict:
-    """Retorna (com cache por mtime) se existe alguma aba do YTM aberta."""
-    global _session_cache_key, _session_cache
-
-    path = _session_file()
-    if path is None:
-        _session_cache_key = None
-        _session_cache = {
-            "hasYtmTab": False,
-            "ytmTabCount": 0,
-            "sessionFile": "",
-            "sessionError": "",
-        }
-        return dict(_session_cache)
-
-    try:
-        st = path.stat()
-        key = (str(path), st.st_mtime_ns, st.st_size)
-    except OSError as exc:
-        key = None
-        _session_cache["sessionError"] = str(exc)
-
-    if key is not None and key == _session_cache_key:
-        return dict(_session_cache)
-
-    try:
-        raw = _decompress_mozlz4(path.read_bytes())
-        obj = json.loads(raw)
-        count = _count_ytm_tabs(obj)
-        _session_cache = {
-            "hasYtmTab": count > 0,
-            "ytmTabCount": count,
-            "sessionFile": str(path),
-            "sessionError": "",
-        }
-        _session_cache_key = key
-    except Exception as exc:  # arquivo em escrita, versão nova etc.
-        # Mantém o último resultado bom; só registra o erro.
-        _session_cache["sessionError"] = str(exc)
-        if _session_cache_key is None:
-            _session_cache["sessionFile"] = str(path)
-
-    return dict(_session_cache)
-
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Estado dos clientes (aba do YTM) e fila de comandos
@@ -385,22 +144,14 @@ def _queue_command(client_id: str, cmd: str, extra: dict | None = None) -> int |
 
 def _state_response() -> dict:
     _prune_clients()
-    session = _session_info()
-    browser_running = _zen_running()
     active = _active_client()
 
-    # Sessão antiga com o navegador fechado não conta como aba aberta.
-    session_has_tab = session["hasYtmTab"] and browser_running
     body = {
         "connected": active is not None,
-        "hasYtmTab": session_has_tab or bool(_clients),
-        "ytmTabCount": max(session["ytmTabCount"] if browser_running else 0, len(_clients)),
-        "browserRunning": browser_running,
-        "sessionFile": session["sessionFile"],
+        "hasYtmTab": bool(_clients),
+        "ytmTabCount": len(_clients),
         "serverTime": time.time(),
     }
-    if session.get("sessionError"):
-        body["sessionError"] = session["sessionError"]
 
     if active is not None:
         state = _clients[active]["state"]
@@ -479,13 +230,10 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/health":
             with _lock:
-                session = _session_info()
-                browser_running = _zen_running()
                 self._json(200, {
                     "ok": True,
                     "connected": _active_client() is not None,
-                    "browserRunning": browser_running,
-                    "hasYtmTab": (session["hasYtmTab"] and browser_running) or bool(_clients),
+                    "hasYtmTab": bool(_clients),
                 })
             return
 

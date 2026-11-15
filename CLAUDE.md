@@ -152,7 +152,7 @@ Ao **mover** um arquivo entre pastas, reveja os imports dele E de quem o usa.
    [NiriService.qml](services/NiriService.qml) (estado do niri), [AudioService.qml](services/AudioService.qml)
    (Pipewire), [CaptureService.qml](services/CaptureService.qml) (gravação de tela),
    [CavaService.qml](cava/CavaService.qml) (níveis do cava), [MediaService.qml](services/MediaService.qml) (MPRIS;
-   player dedicado do YouTube Music no Zen + fallback para a ponte),
+   player dedicado do YouTube Music no Helium, com a ponte como caminho preferido),
    [YtmBridgeService.qml](services/YtmBridgeService.qml) (ponte HTTP local com a aba do YTM:
    sobe o Python, faz polling de `/state` e envia comandos),
    [WeatherService.qml](services/WeatherService.qml) (wttr.in),
@@ -261,28 +261,25 @@ shell / Barra Draco" da SettingsWindow também troca.
   focado no ESC — o niri não dispensa sozinho xdg_popup de layer-shell, então o `grabFocus` dos
   PopupWindow não basta. Com popup o teclado fica `Exclusive`; na DracoIsland aberta, `OnDemand`.
 - **Popup do YouTube Music (`YouTubeMusicPopup`):** aberto pelo clique na onda do CAVA, controla a aba do
-  YTM no **Zen Browser Flatpak**. Há duas camadas:
+  YTM no **Helium**. Há duas camadas:
   1. **Ponte local (preferida):** [YtmBridgeService.qml](services/YtmBridgeService.qml) sobe
      [ytm_bridge.py](services/ytm_bridge.py) em `127.0.0.1:26541` e faz polling de `/state`;
-     [ytm_bridge.user.js](services/ytm_bridge.user.js), instalado no **Tampermonkey** do Zen,
-     publica o estado da aba e executa os comandos. O Python lê o `zen-sessions.jsonlz4` (mozLz4)
-     para saber se já existe uma aba do `music.youtube.com` aberta — inclusive antes de o
-     userscript conectar — e é isso que evita abrir uma segunda aba. Os comandos são
+     [ytm_bridge.user.js](services/ytm_bridge.user.js), instalado no **Tampermonkey** do Helium,
+     publica o estado da aba e executa os comandos. A aba é considerada detectada quando o
+     userscript conecta ou quando o MPRIS identifica o player. Os comandos são
      play/pause/toggle/next/previous/seek/volume; se não houver faixa carregada, o userscript
      tenta retomar a fila, clicar no play de um item da home ou ir para a home para iniciar alguma
      música. `MediaService` expõe um player sintético (`ytmBridgePlayer`) com a mesma interface do
      MprisPlayer usada pelo popup; `ytmToggle/ytmPrevious/ytmNext/ytmSeek/ytmSetVolume` roteiam
      para a ponte quando ela está conectada.
-  2. **Fallback MPRIS:** sem o userscript, o Zen (Firefox) publica UMA Media Session por navegador
-     (`Identity` "Mozilla zen", URL em `xesam:url`); `MediaService.ytmMprisPlayer` filtra por
-     identidade Zen/Firefox **e** URL contendo `music.youtube.com` — um YouTube comum na mesma
-     instância não é controlado. Esse caminho só alcança a Media Session ativa; por isso a ponte
-     é a preferida.
-  `startYtmIfNeeded()` (chamado ao abrir o popup e pelo play) só lança `music.youtube.com` no Zen
-  (`niri msg action spawn-sh` + `flatpak run`, fallback `xdg-open`) se `ytmTabKnown()` for falso
-  (nem ponte, nem aba no session store, nem MPRIS). Se a aba existe mas a ponte não conectou, o
-  popup **não** abre outra: mostra “Instale o userscript — clique aqui”, que abre
-  `http://127.0.0.1:26541/ytm_bridge.user.js` no Zen (o Tampermonkey intercepta). O play guarda
+  2. **Fallback MPRIS:** sem o userscript, `MediaService.ytmMprisPlayer` filtra os players Helium/
+     Chromium pela URL contendo `music.youtube.com` — um YouTube comum na mesma instância não é
+     controlado. Esse caminho depende do suporte MPRIS do navegador e só alcança a Media Session
+     ativa; por isso a ponte é a preferida.
+  `startYtmIfNeeded()` (chamado ao abrir o popup e pelo play) lança `helium
+  https://music.youtube.com` via `niri msg action spawn-sh` (fallback `xdg-open`) se
+  `ytmTabKnown()` for falso (nem ponte, nem MPRIS). O atalho de instalação abre
+  `http://127.0.0.1:26541/ytm_bridge.user.js` no Helium (o Tampermonkey intercepta). O play guarda
   `ytmPendingPlay` e dispara assim que a ponte/MPRIS aparecer, então “tocar” com música pausada
   retoma e sem faixa inicia alguma. Dimensões em `Config.dracoYtmPopupW/H` (fallback nas antigas
   `dracoHarvPopupW/H`).
