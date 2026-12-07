@@ -28,7 +28,7 @@ import "root:/"           // Config
 //   /reload        recarrega o Quickshell        /config  abre as configurações
 //   /lock          bloqueia a tela (gtklock)
 //   /reboot        reinicia o computador          /poweroff  desliga o computador
-//   /calendario /mic /fone /record /musica
+//   /calendario /audio /record /musica
 //                  abre o calendário, áudio ou gravação na Draco Bar
 //   =expressão     calculadora (=5+5 -> 10)
 // Teclado: ↑/↓ navega, Enter ativa, Esc fecha, Tab ordena (/proc),
@@ -178,8 +178,7 @@ Item {
         { cmd: "/reboot",   glyph: "⟳", name: "Reiniciar", desc: "reiniciar o computador",  complete: false },
         { cmd: "/poweroff", glyph: "⏻", name: "Desligar",   desc: "desligar o computador",   complete: false },
         { cmd: "/calendario", glyph: "", name: "Calendário", desc: "abrir o calendário", complete: false },
-        { cmd: "/mic", glyph: "", name: "Microfone", desc: "abrir o tray do microfone", complete: false },
-        { cmd: "/fone", glyph: "", name: "Fone", desc: "abrir o tray da saída de áudio", complete: false },
+        { cmd: "/audio", glyph: "", name: "Áudio", desc: "alterar dispositivo de entrada ou saída", complete: false },
         { cmd: "/record", glyph: "", name: "Gravação", desc: "iniciar ou parar a gravação", complete: false },
         { cmd: "/musica", glyph: "", name: "YouTube Music", desc: "abrir o popup do YouTube Music", complete: false }
     ]
@@ -250,7 +249,7 @@ Item {
 
     readonly property var audioDevices: {
         const all = Pipewire.nodes.values
-        const sink = query.indexOf("/fone") === 0
+        const sink = LauncherService.panel === "audioOutput"
         const out = []
         for (let i = 0; i < all.length; i++) {
             const n = all[i]
@@ -262,15 +261,23 @@ Item {
         return out
     }
     function panelResults() {
-        if (LauncherService.panel === "audio") {
-            const current = query.indexOf("/fone") === 0
+        if (LauncherService.panel === "audioType") {
+            return [
+                { kind: "audioChoice", glyph: "", name: "Entrada", sub: "microfone", deviceType: "input" },
+                { kind: "audioChoice", glyph: "", name: "Saída", sub: "fone ou alto-falantes", deviceType: "output" }
+            ]
+        }
+        if (LauncherService.panel === "audioInput" || LauncherService.panel === "audioOutput") {
+            const current = LauncherService.panel === "audioOutput"
                 ? Pipewire.defaultAudioSink : Pipewire.defaultAudioSource
             return audioDevices.map(n => ({
                 kind: "audioDevice",
                 name: n.description || n.nickname || n.name || "?",
                 sub: n === current ? "atual" : "",
                 device: n
-            }))
+            })).concat([
+                { kind: "audioBack", glyph: "‹", name: "Voltar", sub: "escolher entrada ou saída" }
+            ])
         }
         if (LauncherService.panel === "calendar") {
             const d = menu.calendarDate
@@ -593,8 +600,12 @@ Item {
         if (!it || it.kind === "header") return
         if (it.kind === "app") {
             LauncherService.launchApp(it.entry)
+        } else if (it.kind === "audioChoice") {
+            LauncherService.openPanel(it.deviceType === "output" ? "audioOutput" : "audioInput")
+        } else if (it.kind === "audioBack") {
+            LauncherService.openPanel("audioType")
         } else if (it.kind === "audioDevice") {
-            if (query.indexOf("/fone") === 0)
+            if (LauncherService.panel === "audioOutput")
                 Pipewire.preferredDefaultAudioSink = it.device
             else
                 Pipewire.preferredDefaultAudioSource = it.device
@@ -633,9 +644,9 @@ Item {
             else if (it.cmd === "/lock") LauncherService.lock()
             else if (it.cmd === "/reboot") LauncherService.reboot()
             else if (it.cmd === "/poweroff") LauncherService.poweroff()
-            else if (["/calendario", "/mic", "/fone", "/record", "/musica"].indexOf(it.cmd) >= 0) {
-                if (it.cmd === "/mic" || it.cmd === "/fone") {
-                    LauncherService.openPanel("audio")
+            else if (["/calendario", "/audio", "/record", "/musica"].indexOf(it.cmd) >= 0) {
+                if (it.cmd === "/audio") {
+                    LauncherService.openPanel("audioType")
                     setQuery(it.cmd + " ")
                 } else if (it.cmd === "/calendario") {
                     calendarDate = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
@@ -1358,11 +1369,13 @@ Item {
                             }
                             Text {   // glifo (comandos, pastas, vídeo/áudio/pdf, capturar cor, notas)
                                 visible: row.modelData.kind === "cmd" || row.modelData.kind === "dir"
+                                      || row.modelData.kind === "audioChoice" || row.modelData.kind === "audioBack"
                                       || row.modelData.kind === "colorpick"
                                       || row.modelData.kind === "note" || row.modelData.kind === "noteNew"
                                       || (row.modelData.kind === "file" && row.modelData.fileType !== "image")
                                 anchors.centerIn: parent
-                                text: row.modelData.kind === "cmd" ? (row.modelData.glyph ?? "❯")
+                                text: row.modelData.kind === "cmd" || row.modelData.kind === "audioChoice"
+                                      || row.modelData.kind === "audioBack" ? (row.modelData.glyph ?? "❯")
                                     : row.modelData.kind === "colorpick" ? "💧"
                                     : row.modelData.kind === "noteNew" ? "➕"
                                     : row.modelData.kind === "note" ? "📝"

@@ -248,7 +248,8 @@ shell / Barra Draco" da SettingsWindow também troca.
   monitor com ícone do app via `DesktopEntries.heuristicLookup`; sem janela, indicadores dos workspaces)
   e direita (saída/mic, gravação, idle, engrenagem e bandeja). Widgets, cápsulas, workspaces, tray e
   CAVA são somente visuais e não capturam cliques; toda seleção passa pelo `LauncherMenu`, usando
-  `/calendario`, `/mic`, `/fone`, `/record` e `/musica`. A DracoCapsule
+  `/calendario`, `/audio` (escolha entre entrada/microfone e saída/fone), `/record` e
+  `/musica`. A DracoCapsule
   mantém os sinais clicked/rightClicked/wheel para compatibilidade, mas a interação fica desativada
   por padrão. O fundo da DracoIsland continua aceitando clique esquerdo para abrir o launcher e direito para
   expandir a barra.
