@@ -66,7 +66,7 @@ janela própria. O **modo** é derivado do que se digita:
 | `=5+5` | **calculadora** (mostra `10` na hora; `sqrt`, `sin`, `pi`, `^`, `2pi`…; Enter encadeia a conta) |
 | `/dir` | **navegador de arquivos** (pastas + imagens/vídeos, com miniaturas) — Enter abre no **VLC**, Backspace sobe |
 | `/proc` | **processos** com PID/CPU/RAM — ordena por nome, PID, RAM ou CPU (chips ou Tab); Enter finaliza (TERM), Shift+Enter mata (KILL) |
-| `/bg` | abre o seletor **Skwd-wall v2**; seleção por monitor, restauração e agendamentos ficam no gerenciador |
+| `/bg` | abre o seletor de wallpaper do Skwd |
 | `/config` | abre a janela de configurações do shell |
 | `/reload` | recarrega o Quickshell |
 | `/` | paleta com os comandos acima |
@@ -108,7 +108,7 @@ o resto do shell (cada `Process` falha isolado, só aquele recurso fica inerte).
 | **Clima** (`WeatherService`, cápsula do topo) | **curl** + rede até `wttr.in`. |
 | **Tradução** (clique direito na engrenagem do cristal Sistema) | **DeepL API Free** (até 500 mil caracteres/mês). Requer uma chave em `DeepLAPI=...` no `.env` ao lado de `shell.qml`, Python 3 e internet; o texto enviado é processado pelo DeepL. O `.env` é ignorado pelo Git. |
 | **Gravação de tela** | **gpu-screen-recorder** (setup único de capability, ver abaixo) + **procps** (`pgrep`/`pkill`, para detectar/parar gravação ativa). |
-| **Papel de parede** (`/bg`) | **[Skwd-wall v2](https://github.com/liixini/skwd-wall)** (`skwd-wall-v2` + daemon `skwd-walld`). O upstream marca Debian como WIP; siga as instruções de instalação e dependências do projeto (incluindo `ffmpeg` para miniaturas de vídeo). |
+| **Papel de parede** (`/bg`) | **Skwd-wall v2** (`skwd-wall-v2`), instalado conforme as instruções do projeto Skwd. |
 | **Lançador — modo `/dir`** | **VLC** (abre imagens/vídeos/áudio) e **Helium** (abre PDFs; comando `helium`). |
 | **Lançador — modo `/color-picker`** | **grim** (screenshot Wayland) + **slurp** (seleção de ponto na tela) + **ImageMagick** (`magick`/`convert`, lê o pixel) + **wl-clipboard** (`wl-copy`, para copiar o hex/rgb salvo). |
 | **Lançador — `Terminal=true`** nos `.desktop` | um terminal (padrão `Config.launcherTerminal` = **kitty**, chamado como `kitty -e <argv>`; trocável no `settings.json`). |
@@ -147,9 +147,7 @@ sudo apt install niri cava vlc gpu-screen-recorder pipewire wireplumber \
 # gpu-screen-recorder: setup único (o gsr-kms-server precisa de CAP_SYS_ADMIN p/ capturar via KMS):
 sudo setcap cap_sys_admin+ep /usr/bin/gsr-kms-server
 
-# Skwd-wall v2 (https://github.com/liixini/skwd-wall): instale skwd-wall-v2 e skwd-walld
-# seguindo as instruções do upstream (Debian está marcado como WIP) e habilite o daemon:
-systemctl --user enable --now skwd-walld.service
+# O seletor /bg requer skwd-wall-v2, instalado conforme as instruções do Skwd.
 
 # xembedsniproxy: costuma vir no pacote do plasma-workspace (ou lxqt-*/kde) — se não estiver
 # no apt como pacote próprio, procure em `apt-file search xembedsniproxy`.
@@ -253,9 +251,8 @@ fields/          SettingsField (linha editável da SettingsWindow)
 - **Inicialização da sessão centralizada no qs:** `StartupService` (chamado pelo `shell.qml`) sobe
   bluetooth / idle-lock via `services/session.sh` (pedido ao compositor por
   `niri msg action spawn-sh`).
-- **Wallpapers:** `/bg` abre o Skwd-wall v2 pelo compositor; o app e o daemon `skwd-walld`
-  gerenciam seleção, monitores, agendamentos e restauração no boot. O shell não tem mais
-  seletor, carrossel ou fundo borrado próprios para o gtklock.
+- **Wallpapers:** `/bg` abre o seletor **Skwd-wall v2** via compositor; o gerenciamento fica a
+  cargo de **skwd-deck/skwd-paper**. O shell não define wallpapers padrão associados aos temas.
 
 Detalhes de arquitetura e as **peculiaridades de Niri + Quickshell** (IPC, `spawn-sh`, processos,
 armadilhas de QML, imports `root:/`) estão no **[CLAUDE.md](CLAUDE.md)**.

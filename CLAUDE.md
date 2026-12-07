@@ -69,7 +69,7 @@ pkill quickshell; qs   # reinicia
 - Workspaces do niri são **dinâmicos por monitor** (sempre há um vazio no fim); o anel tracejado
   da bola reflete isso (o nº de arcos varia).
 
-### Lançar ferramentas Wayland (Skwd-wall/blueman/swayidle/gpu-screen-recorder): use `niri msg action spawn-sh`
+### Lançar ferramentas Wayland (Skwd/blueman/swayidle/gpu-screen-recorder): use `niri msg action spawn-sh`
 Apps gráficos Wayland lançados como filhos do `Process` do Quickshell podem não receber um
 ambiente Wayland utilizável. A solução do projeto é fazer o **próprio compositor** lançar o
 comando via `niri msg action spawn-sh` (igual a um keybind) — aí o ambiente está correto. O
@@ -325,14 +325,10 @@ de **dentro do quickshell**:
   e `xembedsniproxy` (proxy StatusNotifierItem → XEmbed, p/ tray icons XEmbed puro — ex.: launchers de
   jogos via Proton/Wine — aparecerem na bandeja SNI do shell) (com guardas `pgrep` para não
   duplicar a cada reload, e `setsid` para sobreviverem).
-- Wallpapers são gerenciados pelo **Skwd-wall v2**, fora do ciclo de vida do Quickshell. O comando
-  `/bg` no lançador abre `skwd-wall-v2` via [LauncherService.qml](services/LauncherService.qml)
-  e `niri msg action spawn-sh` para herdar o ambiente Wayland correto. O daemon `skwd-walld`
-  deve ser habilitado conforme a instalação do Skwd-wall (normalmente
-  `systemctl --user enable --now skwd-walld.service`); o próprio gerenciador restaura a seleção
-  no boot e controla wallpapers por monitor e agendamentos. A instalação Debian está marcada como
-  WIP pelo upstream. O shell não mantém mais o seletor `/bg`, o carrossel, wallpapers associados
-  a temas nem a cópia borrada do wallpaper no gtklock.
+- Wallpapers são gerenciados pelo Skwd, fora do ciclo de vida do Quickshell. O comando `/bg`
+  abre `skwd-wall-v2` via [LauncherService.qml](services/LauncherService.qml) e
+  `niri msg action spawn-sh`, para herdar o ambiente Wayland correto. O shell não define
+  wallpapers padrão associados aos temas; o gerenciamento fica a cargo de skwd-deck/skwd-paper.
 - O próprio `qs` é lançado pelo niri: `spawn-at-startup "qs"` no `~/.config/niri/config.kdl`.
   Certifique-se de que nenhum outro daemon de notificação (swaync/mako/dunst) suba antes do qs,
   senão o qs não registra o servidor de notificações.
@@ -421,8 +417,8 @@ nunca salva) como `saved:false`. Escrita: `printf '%s' '<conteúdo>'` num `sh -c
 UTF-8 e `\n` preservados; **não** usar `Qt.btoa`, que é Latin-1). Delete/Shift+Enter apaga a nota.
 Estado do editor: properties `editorOpen/editorPath/editorLoaded/editorInitial/sketchReview*` no
 `LauncherService`, observadas pela `LauncherMenu`.
-`/bg` abre o seletor Skwd-wall v2, `/reload` (`Quickshell.reload(false)`),
-`/config` (`Settings.open`). Pontos de atenção:
+`/bg` abre o seletor Skwd, `/reload` (`Quickshell.reload(false)`), `/config` (`Settings.open`).
+Pontos de atenção:
 - Apps vêm de `DesktopEntries.applications.values` (API do Quickshell); o lançamento usa
   `entry.command` (argv sem field codes) via **`niri msg action spawn-sh`** — NÃO usar
   `entry.execute()` (execDetached não herda o env Wayland). `Terminal=true` → `launcherTerminal -e`.
@@ -528,7 +524,8 @@ niri msg action spawn-sh -- 'echo $PATH > /tmp/p'   # inspecionar o ambiente do 
 ```
 
 Scripts: daemons da sessão em [services/session.sh](services/session.sh) (blueman/swayidle,
-disparado pelo StartupService); wallpapers e o daemon `skwd-walld` são gerenciados pelo Skwd-wall v2.
+disparado pelo StartupService); o seletor é `skwd-wall-v2` e o gerenciamento fica a cargo de
+skwd-deck/skwd-paper.
 Gravação de tela usa `gpu-screen-recorder` (cristal de Sistema;
 setup único: `sudo setcap cap_sys_admin+ep /usr/bin/gsr-kms-server` — sem isso, e sem pkexec,
 a captura KMS falha; e `pgrep`/`pkill -x` usam o comm truncado `gpu-screen-reco`). Bootstrap da sessão: `spawn-at-startup` no `~/.config/niri/config.kdl`

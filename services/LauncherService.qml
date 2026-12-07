@@ -20,7 +20,7 @@ import "root:/"           // Config (launcherTerminal)
 //   • a calculadora do modo "=" (parser próprio — SEM eval, p/ não expor o escopo QML);
 //   • as ações /reload (Quickshell.reload), /config (Settings.open) e /reboot,
 //     /poweroff (rodam reboot/poweroff no terminal configurado);
-//   • /bg abre o seletor do Skwd-wall v2 pelo compositor (ambiente Wayland correto);
+//   • /bg abre o seletor de wallpaper do Skwd pelo compositor (ambiente Wayland correto);
 //   • o IpcHandler "launcher" p/ keybind do niri: `qs ipc call launcher toggle`.
 Singleton {
     id: svc
@@ -131,8 +131,8 @@ Singleton {
 
     function launchWallpaperManager() {
         spawn("if command -v skwd-wall-v2 >/dev/null 2>&1; then exec skwd-wall-v2; "
-              + "else notify-send -a \"LK's Shell\" \"Skwd-wall v2 não encontrado\" "
-              + "\"Instale skwd-wall-v2 e habilite o serviço skwd-walld.\"; fi")
+              + "else notify-send -a \"LK's Shell\" \"Skwd não encontrado\" "
+              + "\"Instale skwd-wall-v2 para abrir o seletor de wallpaper.\"; fi")
         hide()
     }
 

@@ -23,7 +23,7 @@ import "root:/"           // Config
 //                  Texto após "/notes " vira o título da nova nota; Delete apaga a nota.
 //   /color-picker  captura a cor de um pixel da tela (grim+slurp+imagemagick) + histórico
 //                  (Enter copia o HEX, Shift+Enter o RGB, Delete remove o item selecionado)
-//   /bg            abre o seletor Skwd-wall v2
+//   /bg            abre o seletor de wallpaper do Skwd
 //   /theme         escolhedor de paleta do shell (ex.: "/theme CrimsonDevil" já filtra/aplica)
 //   /reload        recarrega o Quickshell        /config  abre as configurações
 //   /lock          bloqueia a tela (gtklock)
@@ -170,7 +170,7 @@ Item {
         { cmd: "/proc",   glyph: "⚡", name: "Processos",        desc: "listar e finalizar processos",          complete: true },
         { cmd: "/notes",  glyph: "📝", name: "Notas",            desc: "criar e abrir notas de texto",          complete: true },
         { cmd: "/color-picker", glyph: "💧", name: "Seletor de cor", desc: "capturar um pixel da tela e ver o histórico", complete: true },
-        { cmd: "/bg",     glyph: "🌄", name: "Papel de parede",  desc: "abrir o seletor Skwd-wall v2", complete: false },
+        { cmd: "/bg",     glyph: "🌄", name: "Papel de parede",  desc: "abrir o seletor de wallpaper do Skwd", complete: false },
         { cmd: "/theme",  glyph: "🎨", name: "Tema",             desc: "trocar a paleta do shell", complete: true },
         { cmd: "/config", glyph: "⚙", name: "Configurações",    desc: "abrir as configurações do shell",       complete: false },
         { cmd: "/reload", glyph: "↻", name: "Recarregar",       desc: "recarregar o Quickshell",               complete: false },
