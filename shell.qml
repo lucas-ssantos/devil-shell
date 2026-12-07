@@ -14,7 +14,7 @@ import "root:/windows/draco"  // DracoBar (só modo draco)
 // A lógica/visual fica nos componentes (ShellWindow, MenuBall, Crystal,
 // GothicCorners, CavaWindow, CavaBars, CavaRing, CavaService, NiriService).
 // Três MODOS independentes (Config.shellMode): "devil" = bola + cristais + cápsulas;
-// "draco" = DracoBar completa; "dracoIsland" = cápsula recolhida sem widgets interativos.
+// "draco" = DracoBar completa; "caprino" = cápsula recolhida sem widgets interativos.
 Scope {
     id: root
 

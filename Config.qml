@@ -247,12 +247,12 @@ Singleton {
 
 
     // ── Modos do shell ─────────────────────────────────
-    // São três estados independentes: Devil (bola), Draco (barra completa) e DracoIsland
+    // São três estados independentes: Devil (bola), Draco (barra completa) e Caprino
     // (cápsula recolhida, sem widgets interativos). O estado fica persistido no Settings.
-    readonly property string shellMode: Settings.get("shellMode", "dracoIsland")
+    readonly property string shellMode: Settings.get("shellMode", "caprino")
     readonly property bool   isDevil: shellMode === "devil"
     readonly property bool   isDraco: shellMode === "draco"
-    readonly property bool   isDracoIsland: shellMode === "dracoIsland"
+    readonly property bool   isCaprino: shellMode === "caprino"
     // Raio dos cantos de uma janela do shell (lançador, configurações, notificações, polkit,
     // menus da bandeja/áudio) conforme o modo: no draco TODAS usam o raio da barra
     // (dracoRadius) — o mesmo que o niri aplica às janelas dos apps (window-rule gerada pelo
@@ -270,19 +270,19 @@ Singleton {
     readonly property real   dracoBarH: Settings.get("dracoBarH", 30)              // altura da barra
     readonly property real   dracoWidthFrac: Settings.get("dracoWidthFrac", 0.8)   // fração da largura da tela (centralizada)
     readonly property real   dracoMarginTop: Settings.get("dracoMarginTop", 0)     // folga do topo (0 = colada; > 0 arredonda também em cima)
-    // modo DracoIsland: a cápsula recolhida (e a barra expandida) flutua essa distância do topo
-    readonly property real   dracoIslandMarginTop: Settings.get("dracoIslandMarginTop", 8)
-    readonly property real   dracoIslandW: Settings.get("dracoIslandW", 280)       // largura fixa da DracoIsland recolhida
-    readonly property bool   dracoIslandOverlay: Settings.get("dracoIslandOverlay", true) // ilha sobrepõe as janelas quando recolhida
-    // menu do lançador embutido na DracoIsland: metade do painel padrão (a altura é
+    // modo Caprino: a cápsula recolhida (e a barra expandida) flutua essa distância do topo
+    readonly property real   caprinoMarginTop: Settings.get("caprinoMarginTop", 8)
+    readonly property real   caprinoW: Settings.get("caprinoW", 280)       // largura fixa da Caprino recolhida
+    readonly property bool   caprinoOverlay: Settings.get("caprinoOverlay", true) // ilha sobrepõe as janelas quando recolhida
+    // menu do lançador embutido na Caprino: metade do painel padrão (a altura é
     // calculada no LauncherMenu como metade da altura natural com a lista cheia)
-    // O launcher embutido começa em metade do tamanho normal; +25% deixa a DracoIsland
+    // O launcher embutido começa em metade do tamanho normal; +25% deixa a Caprino
     // mais confortável sem alterar a janela própria do launcher.
-    readonly property real   dracoIslandMenuW: Settings.get("dracoIslandMenuW", Math.round(launcherW * 0.625))
-    readonly property real   dracoIslandMenuNotesW: Settings.get("dracoIslandMenuNotesW", Math.round(launcherNotesW * 0.625))
+    readonly property real   caprinoMenuW: Settings.get("caprinoMenuW", Math.round(launcherW * 0.625))
+    readonly property real   caprinoMenuNotesW: Settings.get("caprinoMenuNotesW", Math.round(launcherNotesW * 0.625))
     readonly property real   dracoGap: Settings.get("dracoGap", 0)                 // folga extra barra → janelas (além dos gaps do niri)
     readonly property real   dracoRadius: Settings.get("dracoRadius", 10)          // cantos (de baixo) da barra e dos popups flutuantes; no draco, também de TODAS as janelas (shell: windowRadius; niri: dracoRoundNiri)
-    readonly property bool   dracoRoundNiri: Settings.get("dracoRoundNiri", true)  // no draco, arredonda também as janelas do NIRI: window-rule `geometry-corner-radius <dracoRadius>` + `clip-to-geometry` no theme.kdl (ThemeExport.niriContent/exportNiri)
+    readonly property bool   dracoRoundNiri: Settings.get("dracoRoundNiri", true)  // em Draco/Caprino, arredonda as janelas do Niri via window-rule no theme.kdl
     readonly property real   dracoPad: Settings.get("dracoPad", 6)                 // recuo interno (laterais)
     readonly property real   dracoSpacing: Settings.get("dracoSpacing", 2)         // espaço entre widgets dentro de um chip
     readonly property real   dracoChipRadius: Settings.get("dracoChipRadius", 8)   // cantos dos chips (grupos) e do hover dos widgets
@@ -300,7 +300,7 @@ Singleton {
     readonly property real   dracoYtmPopupH: Settings.get("dracoYtmPopupH", Settings.get("dracoHarvPopupH", 200))
     readonly property string dracoClockFormat: Settings.get("dracoClockFormat", "HH:mm")
     readonly property int    dracoAnim: Settings.get("dracoAnim", 160)             // hover/troca de estado (ms)
-    readonly property int    dracoIslandAnim: Settings.get("dracoIslandAnim", 260) // DracoIsland: expandir/recolher (ms)
+    readonly property int    caprinoAnim: Settings.get("caprinoAnim", 260) // Caprino: expandir/recolher (ms)
     readonly property real   dracoBgOpacity: Settings.get("dracoBgOpacity", 0.85)  // opacidade do fundo da barra (0–1)
     readonly property real   dracoShadowBlur: Settings.get("dracoShadowBlur", 18)  // desfoque da sombra (px; 0 = sem sombra)
     readonly property real   dracoShadowOffsetY: Settings.get("dracoShadowOffsetY", 6) // deslocamento vertical da sombra (px)

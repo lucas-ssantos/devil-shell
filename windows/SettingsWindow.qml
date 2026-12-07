@@ -90,11 +90,11 @@ PanelWindow {
         ]},
         { title: "Modo do shell / Barra Draco", subs: [
             { name: "", fields: [
-                { key: "shellMode", label: "Modo (Devil, Draco ou DracoIsland)", ftype: "select", options: ["devil", "draco", "dracoIsland"] }
+                { key: "shellMode", label: "Modo (Devil, Draco ou Caprino)", ftype: "select", options: ["devil", "draco", "caprino"] }
             ]},
             { name: "Posicionamento", fields: [
-                { key: "dracoIslandOverlay", label: "DracoIsland sobre as janelas", ftype: "bool" },
-                { key: "dracoRoundNiri", label: "Arredondar também as janelas do niri", ftype: "bool" },
+                { key: "caprinoOverlay", label: "Caprino sobre as janelas", ftype: "bool" },
+                { key: "dracoRoundNiri", label: "Arredondar as janelas do Niri", ftype: "bool" },
                 { key: "dracoWsMin", label: "Mínimo de workspaces", ftype: "int" },
             ]},
             { name: "Comportamento", fields: [
@@ -116,7 +116,7 @@ PanelWindow {
             ]},
             { name: "Animações", fields: [
                 { key: "dracoAnim", label: "Hover/estado (ms)", ftype: "int" },
-                { key: "dracoIslandAnim", label: "DracoIsland expandir/recolher (ms)", ftype: "int" },
+                { key: "caprinoAnim", label: "Caprino expandir/recolher (ms)", ftype: "int" },
                 { key: "dracoSlideMs", label: "Barra deslizando do topo (ms)", ftype: "int" },
                 { key: "modeSinkMs", label: "Cristais/bola afundando (ms)", ftype: "int" },
                 { key: "modeStaggerMs", label: "Escalonamento entre cristais (ms)", ftype: "int" }

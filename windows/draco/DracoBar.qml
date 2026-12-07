@@ -16,7 +16,7 @@ import "root:/"                 // Config (raiz)
 // janelas do niri ficarem abaixo dela; o niri ainda soma os `gaps` dele entre a barra e a
 // janela (Config.dracoGap é folga EXTRA).
 //
-// O modo `draco` é sempre a barra completa. O modo `dracoIsland` é somente a cápsula recolhida;
+// O modo `draco` é sempre a barra completa. O modo `caprino` é somente a cápsula recolhida;
 // seus indicadores não recebem input e um clique esquerdo entra no modo Draco.
 // Os widgets são "chapados" (sem pílula própria) dentro de três chips discretos:
 //   Esquerda: lançador · relógio (popup do calendário) · recursos RAM/CPU (popup do
@@ -28,7 +28,7 @@ import "root:/"                 // Config (raiz)
 //             gravação de tela DESTE monitor · lock/idle (lâmpada) · configurações · bandeja
 //             (esquerdo = foca a janela do app, direito = menu do app)
 // Scroll no fundo da barra troca o workspace deste monitor (wrap 1↔N), como na bola.
-// Só existe (visible) nos modos Draco e DracoIsland; fora disso não reserva espaço nenhum.
+// Só existe (visible) nos modos Draco e Caprino; fora disso não reserva espaço nenhum.
 PanelWindow {
     id: bar
     property var modelData      // a screen (monitor)
@@ -36,22 +36,22 @@ PanelWindow {
     property var levels: []     // níveis do CavaService (mini-visualizador nos vãos da barra)
     property int menuCount: 0   // nº de cristais do modo devil (p/ esperar o afundar deles antes de entrar)
 
-    // ── Modo DRACOISLAND ──
-    // A DracoIsland é um modo próprio, não uma variação interativa da DracoBar.
-    readonly property bool dracoIslandMode: Config.isDracoIsland
-    property bool dracoIslandExpanded: false   // barra inteira (esquerdo)
+    // ── Modo CAPRINO ──
+    // A Caprino é um modo próprio, não uma variação interativa da DracoBar.
+    readonly property bool caprinoMode: Config.isCaprino
+    property bool caprinoExpanded: false   // barra inteira (esquerdo)
     // largura do editor de notas dentro do menu (o LauncherMenu avisa quando entra/sai)
-    property bool dracoIslandMenuNotesFull: false
-    readonly property bool dracoIslandMenuOpen: bar.dracoIslandMode && LauncherService.open
+    property bool caprinoMenuNotesFull: false
+    readonly property bool caprinoMenuOpen: bar.caprinoMode && LauncherService.open
         && LauncherService.openScreenName === bar.modelData.name
-    readonly property bool dracoIslandCollapsed: dracoIslandMode && !dracoIslandExpanded && !dracoIslandMenuOpen
-    readonly property bool fullscreenOnMonitor: dracoIslandMode && niri && modelData
+    readonly property bool caprinoCollapsed: caprinoMode && !caprinoExpanded && !caprinoMenuOpen
+    readonly property bool fullscreenOnMonitor: caprinoMode && niri && modelData
         ? niri.outputHasFullscreen(modelData.name, modelData.width, modelData.height) : false
-    readonly property bool islandOverlay: dracoIslandMode && Config.dracoIslandOverlay && !fullscreenOnMonitor
-    readonly property bool islandSuppressed: dracoIslandMode && fullscreenOnMonitor
+    readonly property bool islandOverlay: caprinoMode && Config.caprinoOverlay && !fullscreenOnMonitor
+    readonly property bool islandSuppressed: caprinoMode && fullscreenOnMonitor
     // A ilha overlay nunca reserva espaço no layout do Niri. Isso precisa depender
     // apenas do modo/configuração, não da largura da ilha nem de popups.
-    readonly property bool islandNeedsSpace: !dracoIslandMode || !islandOverlay
+    readonly property bool islandNeedsSpace: !caprinoMode || !islandOverlay
     property bool modeTransitioning: false
     // Ao sair para o Devil, a ilha não deve morphar para a largura da DracoBar:
     // ela apenas desliza para cima, mantendo a largura congelada até desaparecer.
@@ -59,127 +59,127 @@ PanelWindow {
     onFullscreenOnMonitorChanged: {
         if (fullscreenOnMonitor) {
             closePopups()
-            dracoIslandExpanded = false
+            caprinoExpanded = false
             LauncherService.hide()
             visible = false
         } else if (!Config.isDevil) {
             visible = true
         }
     }
-    // no modo DracoIsland a barra flutua; no modo barra continua valendo dracoMarginTop
-    readonly property real topInset: dracoIslandMode ? Config.dracoIslandMarginTop : Config.dracoMarginTop
+    // no modo Caprino a barra flutua; no modo barra continua valendo dracoMarginTop
+    readonly property real topInset: caprinoMode ? Config.caprinoMarginTop : Config.dracoMarginTop
     // os chips só aparecem quando a barra já cresceu quase toda (evita conteúdo
     // transbordando a cápsula durante a expansão)
-    readonly property bool contentReveal: !modeTransitioning && !dracoIslandAnimating
-        && !dracoIslandCollapsed && !dracoIslandMenuOpen
-        && (!dracoIslandMode || panel.width >= panel.fullW * 0.85)
-    // enquanto a DracoIsland está aberta (barra ou menu) ou há popup, a surface cobre a
+    readonly property bool contentReveal: !modeTransitioning && !caprinoAnimating
+        && !caprinoCollapsed && !caprinoMenuOpen
+        && (!caprinoMode || panel.width >= panel.fullW * 0.85)
+    // enquanto a Caprino está aberta (barra ou menu) ou há popup, a surface cobre a
     // tela inteira p/ capturar o clique FORA da barra. Só depois que a animação
     // termina: durante o morph a surface fica do tamanho do menu/barra.
     readonly property bool captureOutside: bar.popupOpen
-        || ((bar.dracoIslandExpanded || bar.dracoIslandMenuOpen) && bar.dracoIslandSettled)
+        || ((bar.caprinoExpanded || bar.caprinoMenuOpen) && bar.caprinoSettled)
     // true durante a animação de largura: esconde a sombra (Canvas) e deixa só o
     // corpo em Rectangle, que redimensiona barato. Ao terminar, a sombra volta.
-    property bool dracoIslandAnimating: false
-    property bool dracoIslandSettled: false
+    property bool caprinoAnimating: false
+    property bool caprinoSettled: false
     // morph do menu: a surface precisa cobrir a altura do menu (senão a lista é
     // cortada). Fica em tela cheia até o fim da animação p/ não redimensionar
     // a surface no meio dela; depois `captureOutside` assume.
-    property bool dracoIslandMenuMorphing: false
+    property bool caprinoMenuMorphing: false
     // conteúdo do menu só surge no fim da expansão (seja crescendo da cápsula,
     // seja encolhendo da barra inteira); fica visível enquanto aberto, inclusive
     // quando o editor de notas muda a largura.
-    property bool dracoIslandMenuContentReveal: false
+    property bool caprinoMenuContentReveal: false
     Timer {
-        id: dracoIslandMenuRevealTimer
-        interval: Math.max(0, Config.dracoIslandAnim - 60)
-        onTriggered: bar.dracoIslandMenuContentReveal = bar.dracoIslandMenuOpen
+        id: caprinoMenuRevealTimer
+        interval: Math.max(0, Config.caprinoAnim - 60)
+        onTriggered: bar.caprinoMenuContentReveal = bar.caprinoMenuOpen
     }
     Timer {
-        id: dracoIslandSettleTimer
-        interval: Config.dracoIslandAnim + 40
+        id: caprinoSettleTimer
+        interval: Config.caprinoAnim + 40
         onTriggered: {
-            bar.dracoIslandAnimating = false
-            bar.dracoIslandMenuMorphing = false
-            bar.dracoIslandSettled = bar.dracoIslandExpanded || bar.dracoIslandMenuOpen
+            bar.caprinoAnimating = false
+            bar.caprinoMenuMorphing = false
+            bar.caprinoSettled = bar.caprinoExpanded || bar.caprinoMenuOpen
         }
     }
     property bool pendingYtmPopup: false
     Timer {
         id: ytmAfterLauncherTimer
-        interval: Config.dracoIslandAnim + 40
+        interval: Config.caprinoAnim + 40
         onTriggered: {
             if (!bar.pendingYtmPopup) return
             bar.pendingYtmPopup = false
             bar.toggleYtmPopup()
         }
     }
-    function beginDracoIslandMorph() {
+    function beginCaprinoMorph() {
         if (!bar.shown || (Config.isDevil)) return false
-        bar.dracoIslandAnimating = true
-        bar.dracoIslandSettled = false
-        dracoIslandSettleTimer.restart()
+        bar.caprinoAnimating = true
+        bar.caprinoSettled = false
+        caprinoSettleTimer.restart()
         return true
     }
     function beginMenuMorph() {
-        if (!bar.beginDracoIslandMorph()) return
-        bar.dracoIslandMenuMorphing = true
+        if (!bar.beginCaprinoMorph()) return
+        bar.caprinoMenuMorphing = true
     }
 
-    // A DracoIsland só captura o teclado enquanto o launcher embutido está aberto.
-    property bool dracoIslandKeyboardReleasing: false
+    // A Caprino só captura o teclado enquanto o launcher embutido está aberto.
+    property bool caprinoKeyboardReleasing: false
     Timer {
-        id: dracoIslandKeyboardReleaseTimer
+        id: caprinoKeyboardReleaseTimer
         interval: 80
-        onTriggered: bar.dracoIslandKeyboardReleasing = false
+        onTriggered: bar.caprinoKeyboardReleasing = false
     }
-    function releaseDracoIslandKeyboard() {
-        if (!dracoIslandMode) return
-        dracoIslandKeyboardReleasing = true
-        dracoIslandKeyboardReleaseTimer.restart()
+    function releaseCaprinoKeyboard() {
+        if (!caprinoMode) return
+        caprinoKeyboardReleasing = true
+        caprinoKeyboardReleaseTimer.restart()
     }
 
-    function setDracoIslandExpanded(v) {
-        if (!dracoIslandMode) { dracoIslandExpanded = false; return }
-        if (dracoIslandExpanded === v) return
+    function setCaprinoExpanded(v) {
+        if (!caprinoMode) { caprinoExpanded = false; return }
+        if (caprinoExpanded === v) return
         if (v) {
-            dracoIslandKeyboardReleaseTimer.stop()
-            dracoIslandKeyboardReleasing = false
-            if (dracoIslandMenuOpen) LauncherService.hide()   // a barra inteira fecha o menu
+            caprinoKeyboardReleaseTimer.stop()
+            caprinoKeyboardReleasing = false
+            if (caprinoMenuOpen) LauncherService.hide()   // a barra inteira fecha o menu
         } else {
             closePopups()
-            releaseDracoIslandKeyboard()
+            releaseCaprinoKeyboard()
         }
-        dracoIslandExpanded = v
+        caprinoExpanded = v
     }
-    function toggleDracoIsland() { setDracoIslandExpanded(!dracoIslandExpanded) }
-    // menu do lançador embutido (direito na DracoIsland / botão do lançador)
-    function openDracoIslandMenu() {
-        if (!dracoIslandMode) { LauncherService.show(); return }
-        if (dracoIslandExpanded) setDracoIslandExpanded(false)
+    function toggleCaprino() { setCaprinoExpanded(!caprinoExpanded) }
+    // menu do lançador embutido (direito na Caprino / botão do lançador)
+    function openCaprinoMenu() {
+        if (!caprinoMode) { LauncherService.show(); return }
+        if (caprinoExpanded) setCaprinoExpanded(false)
         beginMenuMorph()
         LauncherService.show(modelData.name)
     }
-    function closeDracoIslandMenu() {
-        if (!dracoIslandMenuOpen) return
+    function closeCaprinoMenu() {
+        if (!caprinoMenuOpen) return
         beginMenuMorph()
         LauncherService.hide()
     }
-    function toggleDracoIslandMenu() {
-        if (dracoIslandMenuOpen) closeDracoIslandMenu()
-        else openDracoIslandMenu()
+    function toggleCaprinoMenu() {
+        if (caprinoMenuOpen) closeCaprinoMenu()
+        else openCaprinoMenu()
     }
-    onDracoIslandMenuOpenChanged: {
+    onCaprinoMenuOpenChanged: {
         // abre/fecha por qualquer caminho (botão, ESC, app lançado, IPC…): garante
         // o estado de animação e a surface alta antes do primeiro frame
-        if (bar.dracoIslandMenuOpen) {
-            if (bar.dracoIslandExpanded) bar.setDracoIslandExpanded(false)
-            bar.dracoIslandMenuContentReveal = false
-            dracoIslandMenuRevealTimer.restart()
+        if (bar.caprinoMenuOpen) {
+            if (bar.caprinoExpanded) bar.setCaprinoExpanded(false)
+            bar.caprinoMenuContentReveal = false
+            caprinoMenuRevealTimer.restart()
         } else {
-            dracoIslandMenuRevealTimer.stop()
-            bar.dracoIslandMenuContentReveal = false
-            bar.releaseDracoIslandKeyboard()
+            caprinoMenuRevealTimer.stop()
+            bar.caprinoMenuContentReveal = false
+            bar.releaseCaprinoKeyboard()
         }
         bar.beginMenuMorph()
     }
@@ -196,14 +196,14 @@ PanelWindow {
         function onOpenChanged() {
             if (!LauncherService.open) return
             if (LauncherService.openScreenName === "" && bar.isFocusedMonitor
-                && (Config.isDraco || Config.isDracoIsland))
+                && (Config.isDraco || Config.isCaprino))
                 LauncherService.openScreenName = bar.modelData.name
         }
     }
     Connections {
         target: LauncherService
         function onCommandSeqChanged() {
-            if (!bar.isFocusedMonitor || (!Config.isDraco && !Config.isDracoIsland)) return
+            if (!bar.isFocusedMonitor || (!Config.isDraco && !Config.isCaprino)) return
             const command = LauncherService.pendingCommand
             // Conteúdo de widgets e menus não deve sair do LauncherMenu em um
             // PopupWindow solto. A seleção permanece no launcher; estas ações são
@@ -218,40 +218,40 @@ PanelWindow {
         }
     }
     // O atalho global Mod+Ctrl+X chega pelo niri sem saber qual monitor deve agir.
-    // O contador permite que a troca DracoBar ↔ DracoIsland aconteça sem foco na surface.
+    // O contador permite que a troca DracoBar ↔ Caprino aconteça sem foco na surface.
     Connections {
         target: ModeService
-        function onDracoIslandExpandSeqChanged() {
+        function onCaprinoExpandSeqChanged() {
             if (bar.isFocusedMonitor && Config.isDraco)
-                bar.setDracoIslandExpanded(true)
+                bar.setCaprinoExpanded(true)
         }
     }
     // qualquer troca de largura (expandir/recolher ou trocar o formato) passa pelo estado
     // "animando": corpo em Rectangle, sem sombra; a sombra e a captura de clique fora só
     // entram quando a animação termina.
-    onDracoIslandExpandedChanged: {
+    onCaprinoExpandedChanged: {
         if (!bar.shown || !Config.isDraco) return
-        bar.beginDracoIslandMorph()
-        if (bar.dracoIslandExpanded) Qt.callLater(() => keyCatcher.forceActiveFocus())
+        bar.beginCaprinoMorph()
+        if (bar.caprinoExpanded) Qt.callLater(() => keyCatcher.forceActiveFocus())
     }
-    // trocou barra ↔ DracoIsland: recolhe (o binding de width anima até o novo tamanho)
-    onDracoIslandModeChanged: {
-        bar.setDracoIslandExpanded(false)
+    // trocou barra ↔ Caprino: recolhe (o binding de width anima até o novo tamanho)
+    onCaprinoModeChanged: {
+        bar.setCaprinoExpanded(false)
         if (LauncherService.open) LauncherService.hide()
         if (!bar.shown || Config.isDevil) return
-        // O binding de dracoIslandCollapsed já mudou neste ponto; marque o morph
+        // O binding de caprinoCollapsed já mudou neste ponto; marque o morph
         // explicitamente para esconder a sombra e sincronizar a captura da surface.
-        bar.beginDracoIslandMorph()
+        bar.beginCaprinoMorph()
     }
 
     screen: modelData
     // visibilidade gerida pela TRANSIÇÃO de modo (ver abaixo)
     visible: false
     WlrLayershell.layer: WlrLayer.Top
-    // Popup/menu aberto = Exclusive (o ESC e o teclado do menu precisam dele). Modo DracoIsland =
+    // Popup/menu aberto = Exclusive (o ESC e o teclado do menu precisam dele). Modo Caprino =
     // OnDemand: só recebe teclado depois de um clique na própria barra (o clique que
     // expande), então o ESC recolhe sem prender o teclado dos apps no uso normal.
-    WlrLayershell.keyboardFocus: (bar.popupOpen || bar.dracoIslandMenuOpen)
+    WlrLayershell.keyboardFocus: (bar.popupOpen || bar.caprinoMenuOpen)
         ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     color: "transparent"
     // a surface vai de ponta a ponta no topo: a barra (fração da largura) fica centralizada
@@ -261,10 +261,10 @@ PanelWindow {
     // faixa extra p/ a sombra (embaixo): desfoque + deslocamento
     readonly property real shadowPad: Config.dracoShadowBlur > 0 ? Config.dracoShadowBlur + Config.dracoShadowOffsetY + 2 : 0
     readonly property real barSurfaceH: bar.topInset + Config.dracoBarH + shadowPad
-    // com popup/menu aberto OU DracoIsland expandida a surface cresce até a tela inteira p/ capturar
+    // com popup/menu aberto OU Caprino expandida a surface cresce até a tela inteira p/ capturar
     // o clique FORA (o niri não fecha sozinho xdg_popup de uma layer-shell); fechado, volta a
     // ser só a barra. Durante o morph do menu já fica cheia (a lista precisa caber).
-    implicitHeight: ((bar.captureOutside || bar.dracoIslandMenuOpen || bar.dracoIslandMenuMorphing)
+    implicitHeight: ((bar.captureOutside || bar.caprinoMenuOpen || bar.caprinoMenuMorphing)
                      && bar.screen) ? bar.screen.height : bar.barSurfaceH
     // reserva folga do topo + barra + folga extra enquanto a barra está em cena (shown); a zona
     // cai junto com o deslizar de saída → as janelas do niri voltam a subir. Escondida → nada.
@@ -284,7 +284,7 @@ PanelWindow {
         height: bar.islandSuppressed ? 0 : (bar.captureOutside ? bar.height : Math.round(panel.height))
     }
 
-    // ── Transição de modo (Devil ↔ Draco/DracoIsland) ──
+    // ── Transição de modo (Devil ↔ Draco/Caprino) ──
     // Ao sair do Devil, espera a bola/cristais afundarem e entra pela borda superior.
     property bool shown: false
     property bool entering: false   // sentido do deslize em curso (setado ANTES de `shown`, p/ o easing)
@@ -329,8 +329,8 @@ PanelWindow {
                 modeTransitionEndTimer.stop()
                 enterTimer.stop()
                 enterStartTimer.stop()
-                bar.dracoIslandExpanded = false
-                if (Config.isDracoIsland && LauncherService.open) LauncherService.hide()
+                bar.caprinoExpanded = false
+                if (Config.isCaprino && LauncherService.open) LauncherService.hide()
                 if (bar.visible && bar.backingWindowVisible) {
                     bar.shown = true
                     if (Config.isDraco) enterStartTimer.restart()
@@ -340,12 +340,12 @@ PanelWindow {
                 bar.leavingToDevil = true
                 bar.modeTransitioning = true
                 enterTimer.stop(); enterStartTimer.stop(); modeTransitionEndTimer.stop()
-                dracoIslandSettleTimer.stop()
-                bar.dracoIslandAnimating = false
-                bar.dracoIslandMenuMorphing = false
-                bar.dracoIslandSettled = false
+                caprinoSettleTimer.stop()
+                bar.caprinoAnimating = false
+                bar.caprinoMenuMorphing = false
+                bar.caprinoSettled = false
                 bar.closePopups(); trayMenu.visible = false; audioDevices.visible = false
-                bar.dracoIslandExpanded = false
+                bar.caprinoExpanded = false
                 bar.entering = false; bar.shown = false
                 leaveTimer.restart()
             }
@@ -482,7 +482,7 @@ PanelWindow {
     function openTrayMenu(item, anchorItem) {
         if (!item || !item.menu) return
         closePopups(trayMenu)
-        if (bar.dracoIslandCollapsed) {
+        if (bar.caprinoCollapsed) {
             trayMenu.openAt(item, panel.x + panel.width / 2, panel.y + panel.height)
             return
         }
@@ -502,9 +502,9 @@ PanelWindow {
         MediaService.startYtmIfNeeded()
     }
     function openYtmPopupAfterLauncher() {
-        if (bar.dracoIslandMenuOpen) {
+        if (bar.caprinoMenuOpen) {
             bar.pendingYtmPopup = true
-            bar.closeDracoIslandMenu()
+            bar.closeCaprinoMenu()
             ytmAfterLauncherTimer.restart()
         } else {
             LauncherService.hide()
@@ -539,7 +539,7 @@ PanelWindow {
     // ── Fechar por clique FORA / ESC ──
     // Os PopupWindow usam `grabFocus`, mas o niri não trata esse grab em popups de uma
     // layer-shell: nem o clique fora fecha nem o teclado chega neles. Com popup aberto,
-    // DracoIsland expandida ou menu aberto a surface da barra cobre a tela (ver `implicitHeight`/`mask`)
+    // Caprino expandida ou menu aberto a surface da barra cobre a tela (ver `implicitHeight`/`mask`)
     // e este MouseArea de fundo captura o clique fora — fica atrás do `panel`, então clique
     // nos widgets continua chegando neles normalmente.
     MouseArea {
@@ -549,22 +549,22 @@ PanelWindow {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: {
             if (bar.popupOpen) bar.closePopups()
-            if (bar.dracoIslandMenuOpen) bar.closeDracoIslandMenu()          // clique fora = fecha o menu
-            else if (bar.dracoIslandExpanded) bar.setDracoIslandExpanded(false)   // clique fora = recolhe
+            if (bar.caprinoMenuOpen) bar.closeCaprinoMenu()          // clique fora = fecha o menu
+            else if (bar.caprinoExpanded) bar.setCaprinoExpanded(false)   // clique fora = recolhe
         }
     }
-    // ESC fecha os popups/menu; sem nada aberto, recolhe a DracoIsland. O foco de teclado OnDemand
-    // é entregue pelo clique que abriu a DracoIsland (ver `WlrLayershell.keyboardFocus`).
+    // ESC fecha os popups/menu; sem nada aberto, recolhe a Caprino. O foco de teclado OnDemand
+    // é entregue pelo clique que abriu a Caprino (ver `WlrLayershell.keyboardFocus`).
     Item {
         id: keyCatcher
         anchors.fill: parent
-        focus: bar.popupOpen || bar.dracoIslandExpanded || bar.dracoIslandMenuOpen
+        focus: bar.popupOpen || bar.caprinoExpanded || bar.caprinoMenuOpen
         Keys.onEscapePressed: {
             if (bar.popupOpen) bar.closePopups()
-            else if (bar.dracoIslandMenuOpen && LauncherService.panel !== "") {
-                dracoIslandMenu.returnToLauncher()
-            } else if (bar.dracoIslandMenuOpen) bar.closeDracoIslandMenu()
-            else if (bar.dracoIslandExpanded) bar.setDracoIslandExpanded(false)
+            else if (bar.caprinoMenuOpen && LauncherService.panel !== "") {
+                caprinoMenu.returnToLauncher()
+            } else if (bar.caprinoMenuOpen) bar.closeCaprinoMenu()
+            else if (bar.caprinoExpanded) bar.setCaprinoExpanded(false)
         }
     }
 
@@ -572,7 +572,7 @@ PanelWindow {
     // declarados dentro dele caem na Row interna
     component Chip: Rectangle {
         default property alias content: chipRow.data
-        property bool revealed: true   // modo DracoIsland: só quando a barra já está aberta
+        property bool revealed: true   // modo Caprino: só quando a barra já está aberta
         implicitWidth: chipRow.implicitWidth + 2 * Config.dracoChipPad
         implicitHeight: Config.dracoCapsuleH + 2 * Config.dracoChipPad
         radius: Config.dracoChipRadius
@@ -587,13 +587,13 @@ PanelWindow {
     // ── Corpo da barra ──
     Item {
         id: panel
-        // largura inteira = fração da tela; recolhida (DracoIsland) = largura fixa configurável;
+        // largura inteira = fração da tela; recolhida (Caprino) = largura fixa configurável;
         // menu aberto = largura do painel do lançador (compacta, limitada à tela).
         // A largura anima no lugar (o x acompanha p/ manter o centro).
         readonly property real fullW: Math.round(bar.width * Config.dracoWidthFrac)
-        readonly property real dracoIslandBaseW: Config.dracoIslandW
-        readonly property real dracoIslandContentW: dracoIslandStatusRow.implicitWidth
-            + dracoIslandClockText.implicitWidth + dracoIslandTrayRow.implicitWidth + 64
+        readonly property real caprinoBaseW: Config.caprinoW
+        readonly property real caprinoContentW: caprinoStatusRow.implicitWidth
+            + caprinoClockText.implicitWidth + caprinoTrayRow.implicitWidth + 64
         readonly property real cavaPeak: {
             const values = bar.levels
             let peak = 0
@@ -603,57 +603,57 @@ PanelWindow {
             }
             return peak
         }
-        readonly property bool dracoIslandCavaActive: (bar.dracoIslandCollapsed || bar.leavingToDevil)
+        readonly property bool caprinoCavaActive: (bar.caprinoCollapsed || bar.leavingToDevil)
             && Config.dracoCavaEnabled
             && cavaPeak > 0.02
-        readonly property real dracoIslandW: Math.min(fullW,
-            Math.max(0, Math.max(dracoIslandBaseW, dracoIslandContentW)
-                * (dracoIslandCavaActive ? 2 : 1.0)))
-        onDracoIslandCavaActiveChanged: {
-            if (bar.shown && Config.isDraco && bar.dracoIslandCollapsed)
-                bar.beginDracoIslandMorph()
+        readonly property real caprinoW: Math.min(fullW,
+            Math.max(0, Math.max(caprinoBaseW, caprinoContentW)
+                * (caprinoCavaActive ? 2 : 1.0)))
+        onCaprinoCavaActiveChanged: {
+            if (bar.shown && Config.isDraco && bar.caprinoCollapsed)
+                bar.beginCaprinoMorph()
         }
         readonly property real calendarW: 7 * Config.calendarCellSize
             + 2 * Config.trayMenuPad + 24
         readonly property real menuW: Math.min(bar.width - 80,
             LauncherService.panel === "calendar" ? calendarW
-            : bar.dracoIslandMenuNotesFull ? Config.dracoIslandMenuNotesW : Config.dracoIslandMenuW)
-        width: bar.leavingToDevil ? dracoIslandW
-            : bar.dracoIslandMenuOpen ? menuW
-            : (bar.dracoIslandCollapsed ? dracoIslandW : fullW)
+            : bar.caprinoMenuNotesFull ? Config.caprinoMenuNotesW : Config.caprinoMenuW)
+        width: bar.leavingToDevil ? caprinoW
+            : bar.caprinoMenuOpen ? menuW
+            : (bar.caprinoCollapsed ? caprinoW : fullW)
         x: Math.round((bar.width - width) / 2)
-        // altura: barra/DracoIsland = dracoBarH; menu = altura natural do conteúdo do launcher
+        // altura: barra/Caprino = dracoBarH; menu = altura natural do conteúdo do launcher
         // (o State/Transition abaixo anima a entrada/saída; mudanças de filtro já chegam
         // animadas pela lista e atualizam direto, sem uma 2ª animação)
         height: Config.dracoBarH
         states: State {
             name: "menu"
-            when: bar.dracoIslandMenuOpen
-            PropertyChanges { target: panel; height: dracoIslandMenu.contentHeight }
+            when: bar.caprinoMenuOpen
+            PropertyChanges { target: panel; height: caprinoMenu.contentHeight }
         }
         transitions: Transition {
-            NumberAnimation { properties: "height"; duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic }
+            NumberAnimation { properties: "height"; duration: Config.caprinoAnim; easing.type: Easing.InOutCubic }
         }
         // cápsula recolhida = cantos totalmente arredondados (pílula); menu = raio do
         // painel do lançador (no draco, o mesmo da barra); aberta = raio da barra.
         // Usa dracoBarH/2 (e não height/2) p/ o raio não explodir durante o morph.
-        property real cornerRadius: bar.dracoIslandMenuOpen ? Config.windowRadius(Config.launcherRadius)
-            : bar.dracoIslandCollapsed ? Config.dracoBarH / 2 : Config.dracoRadius
+        property real cornerRadius: bar.caprinoMenuOpen ? Config.windowRadius(Config.launcherRadius)
+            : bar.caprinoCollapsed ? Config.dracoBarH / 2 : Config.dracoRadius
         // raios do corpo (Rectangle): acompanham a animação de cornerRadius
-        readonly property real bodyTopRadius: (bar.dracoIslandCollapsed || bar.dracoIslandMenuOpen) ? cornerRadius
+        readonly property real bodyTopRadius: (bar.caprinoCollapsed || bar.caprinoMenuOpen) ? cornerRadius
             : (bar.topInset > 0 ? Config.dracoRadius : 0)
-        readonly property real bodyBottomRadius: (bar.dracoIslandCollapsed || bar.dracoIslandMenuOpen) ? cornerRadius
+        readonly property real bodyBottomRadius: (bar.caprinoCollapsed || bar.caprinoMenuOpen) ? cornerRadius
             : Config.dracoRadius
         // desliza da borda superior da tela: escondida, fica inteira (sombra incluída) acima da surface
         y: bar.shown ? bar.topInset : -(Config.dracoBarH + bar.shadowPad + 2)
         Behavior on width {
             NumberAnimation {
                 duration: bar.leavingToDevil ? 0
-                    : Config.isDevil ? Config.dracoSlideMs : Config.dracoIslandAnim
+                    : Config.isDevil ? Config.dracoSlideMs : Config.caprinoAnim
                 easing.type: Easing.InOutCubic
             }
         }
-        Behavior on cornerRadius { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
+        Behavior on cornerRadius { NumberAnimation { duration: Config.caprinoAnim; easing.type: Easing.InOutCubic } }
         Behavior on y { NumberAnimation { duration: Config.dracoSlideMs; easing.type: bar.entering ? Easing.OutCubic : Easing.InCubic } }
 
         // Sombra. O Canvas é maior que a barra (margens negativas) p/ o halo caber; a forma
@@ -666,13 +666,13 @@ PanelWindow {
             anchors.fill: parent
             anchors.margins: -bar.shadowPad
             antialiasing: true
-            visible: !bar.dracoIslandAnimating && !bar.dracoIslandMenuOpen
+            visible: !bar.caprinoAnimating && !bar.caprinoMenuOpen
             property color sh: Config.dracoShadow
             property real  shA: Config.dracoShadowOpacity
             property real  blur: Config.dracoShadowBlur
             property real  offY: Config.dracoShadowOffsetY
             property real  rad: panel.cornerRadius
-            property real topRad: (bar.dracoIslandCollapsed || bar.dracoIslandMenuOpen) ? panel.cornerRadius
+            property real topRad: (bar.caprinoCollapsed || bar.caprinoMenuOpen) ? panel.cornerRadius
                                  : (bar.topInset > 0 ? Config.dracoRadius : 0)
             property bool popupLeft: bar.popupTouchesEdge("left")
             property bool popupRight: bar.popupTouchesEdge("right")
@@ -742,12 +742,12 @@ PanelWindow {
             topRightRadius: panel.bodyTopRadius
             bottomLeftRadius: bar.popupTouchesEdge("left") ? 0 : panel.bodyBottomRadius
             bottomRightRadius: bar.popupTouchesEdge("right") ? 0 : panel.bodyBottomRadius
-            // menu aberto = mesmo fundo opaco do lançador (legibilidade); barra/DracoIsland
+            // menu aberto = mesmo fundo opaco do lançador (legibilidade); barra/Caprino
             // mantêm o fundo translúcido configurado
-            color: bar.dracoIslandMenuOpen ? Config.launcherBg
+            color: bar.caprinoMenuOpen ? Config.launcherBg
                 : Qt.rgba(Config.dracoBg.r, Config.dracoBg.g, Config.dracoBg.b, Config.dracoBgOpacity)
-            border.width: bar.dracoIslandMenuOpen ? 1 : Config.dracoBorderW
-            border.color: bar.dracoIslandMenuOpen ? Config.launcherBorder : Config.dracoBorder
+            border.width: bar.caprinoMenuOpen ? 1 : Config.dracoBorderW
+            border.color: bar.caprinoMenuOpen ? Config.launcherBorder : Config.dracoBorder
             Behavior on color { ColorAnimation { duration: Config.dracoAnim } }
         }
 
@@ -756,27 +756,27 @@ PanelWindow {
             anchors.fill: parent
             radius: panel.cornerRadius
             color: Config.dracoCapsuleHover
-            opacity: !bar.leavingToDevil && bar.dracoIslandCollapsed && dracoIslandHover.hovered ? 0.35 : 0
+            opacity: !bar.leavingToDevil && bar.caprinoCollapsed && caprinoHover.hovered ? 0.35 : 0
             Behavior on opacity { NumberAnimation { duration: Config.dracoAnim } }
         }
-        HoverHandler { id: dracoIslandHover }
+        HoverHandler { id: caprinoHover }
 
         // scroll no fundo (e nos widgets que não consomem a roda) → workspace deste monitor.
-        // Na DracoIsland, a troca de modo é feita somente pelo atalho Mod+Ctrl+X; o botão esquerdo
+        // Na Caprino, a troca de modo é feita somente pelo atalho Mod+Ctrl+X; o botão esquerdo
         // abre o launcher embutido.
         MouseArea {
             anchors.fill: parent
             enabled: !bar.leavingToDevil
-            acceptedButtons: bar.popupOpen || bar.dracoIslandMode ? (Qt.LeftButton | Qt.RightButton) : Qt.NoButton
-            cursorShape: bar.dracoIslandMode ? Qt.PointingHandCursor : Qt.ArrowCursor
+            acceptedButtons: bar.popupOpen || bar.caprinoMode ? (Qt.LeftButton | Qt.RightButton) : Qt.NoButton
+            cursorShape: bar.caprinoMode ? Qt.PointingHandCursor : Qt.ArrowCursor
             onWheel: (w) => { if (Config.isDraco) bar.switchWorkspace(w.angleDelta.y > 0 ? -1 : 1) }
             onClicked: (mouse) => {
                 if (bar.popupOpen) {
                     bar.closePopups()
                     return
                 }
-                if (bar.dracoIslandMode && mouse.button === Qt.LeftButton)
-                    bar.toggleDracoIslandMenu()
+                if (bar.caprinoMode && mouse.button === Qt.LeftButton)
+                    bar.toggleCaprinoMenu()
             }
         }
 
@@ -786,7 +786,7 @@ PanelWindow {
         DracoCava {
             id: cavaLeft
             visible: Config.dracoCavaEnabled && bar.shown && bar.contentReveal && width >= Config.dracoCavaMinW
-            interactive: !bar.dracoIslandMode
+            interactive: !bar.caprinoMode
             levels: bar.contentReveal ? bar.levels : []
             segment: "left"
             height: parent.height
@@ -800,7 +800,7 @@ PanelWindow {
         DracoCava {
             id: cavaRight
             visible: Config.dracoCavaEnabled && bar.shown && bar.contentReveal && width >= Config.dracoCavaMinW
-            interactive: !bar.dracoIslandMode
+            interactive: !bar.caprinoMode
             levels: bar.contentReveal ? bar.levels : []
             segment: "right"
             height: parent.height
@@ -819,19 +819,19 @@ PanelWindow {
             anchors { left: parent.left; leftMargin: Config.dracoPad; verticalCenter: parent.verticalCenter }
 
             DracoCapsule {                                   // lançador próprio
-                interactive: !bar.dracoIslandMode
+                interactive: !bar.caprinoMode
                 icon: Config.iconLauncher
                 iconColor: Config.dracoAccent
-                // na DracoIsland abre o painel embutido; no Draco abre a janela própria
-                active: bar.dracoIslandMenuOpen || LauncherService.open
+                // na Caprino abre o painel embutido; no Draco abre a janela própria
+                active: bar.caprinoMenuOpen || LauncherService.open
                 onClicked: {
-                    if (bar.dracoIslandMode) bar.toggleDracoIslandMenu()
+                    if (bar.caprinoMode) bar.toggleCaprinoMenu()
                     else if (Config.isDraco) LauncherService.toggle()
                 }
             }
             DracoCapsule {                                   // relógio → calendário
                 id: clockCap
-                interactive: !bar.dracoIslandMode
+                interactive: !bar.caprinoMode
                 icon: Config.iconClock
                 label: Qt.formatDateTime(sysClock.date, Config.dracoClockFormat)
                 active: calendarPopup.visible
@@ -839,7 +839,7 @@ PanelWindow {
             }
             DracoCapsule {                                   // recursos: RAM + CPU → popup do sistema
                 id: resCap
-                interactive: !bar.dracoIslandMode
+                interactive: !bar.caprinoMode
                 icon: Config.iconRam
                 label: SensorsService.ramUsage
                 //icon2: Config.iconCpu
@@ -849,7 +849,7 @@ PanelWindow {
             }
             DracoCapsule {                                   // temperatura da CPU → popup de temperaturas
                 id: tempCap
-                interactive: !bar.dracoIslandMode
+                interactive: !bar.caprinoMode
                 icon: Config.iconWeather
                 label: SensorsService.cpuTemp
                 active: tempPopup.visible
@@ -868,7 +868,7 @@ PanelWindow {
 
             DracoCapsule {
                 id: titleCap
-                interactive: !bar.dracoIslandMode
+                interactive: !bar.caprinoMode
                 visible: bar.hasWin
                 image: bar.appIcon
                 label: bar.activeWin ? (bar.activeWin.title || bar.activeWin.appId || "") : ""
@@ -913,7 +913,7 @@ PanelWindow {
                         MouseArea {
                             id: pillMA
                             anchors.fill: parent
-                            enabled: !bar.dracoIslandMode
+                            enabled: !bar.caprinoMode
                             hoverEnabled: true
                             cursorShape: pill.ghost ? Qt.ArrowCursor : Qt.PointingHandCursor
                             onClicked: if (!pill.ghost && bar.niri) bar.niri.focusWorkspaceOn(bar.modelData.name, pill.modelData.index)
@@ -931,7 +931,7 @@ PanelWindow {
 
             DracoCapsule {                                   // saída (headphone)
                 id: sinkCap
-                interactive: !bar.dracoIslandMode
+                interactive: !bar.caprinoMode
                 icon: AudioService.sinkMuted ? Config.iconOutputMuted : Config.iconOutput
                 iconColor: AudioService.sinkMuted ? Config.audioMutedColor : Config.dracoText
                 label: Math.round(AudioService.sinkVolume * 100) + "%"
@@ -944,7 +944,7 @@ PanelWindow {
             }
             DracoCapsule {                                   // microfone
                 id: sourceCap
-                interactive: !bar.dracoIslandMode
+                interactive: !bar.caprinoMode
                 icon: AudioService.sourceMuted ? Config.iconInputMuted : Config.iconInput
                 iconColor: AudioService.sourceMuted ? Config.audioMutedColor : Config.dracoText
                 label: Math.round(AudioService.sourceVolume * 100) + "%"
@@ -956,13 +956,13 @@ PanelWindow {
                 onRightClicked: bar.toggleDevices("source")
             }
             DracoCapsule {                                   // gravação de tela DESTE monitor
-                interactive: !bar.dracoIslandMode
+                interactive: !bar.caprinoMode
                 icon: CaptureService.recording ? Config.iconRecording : Config.iconRecord
                 iconColor: CaptureService.recording ? Config.captureRecColor : Config.dracoText
                 onClicked: CaptureService.toggleRecording(bar.modelData.name)
             }
             DracoCapsule {                                   // lock/idle: lâmpada acesa = inibido
-                interactive: !bar.dracoIslandMode
+                interactive: !bar.caprinoMode
                 icon: Config.iconIdle
                 iconColor: IdleService.inhibited ? Config.idleOnColor : Config.dracoText
                 iconOpacity: IdleService.inhibited ? 1.0 : 0.55
@@ -970,7 +970,7 @@ PanelWindow {
             }
             DracoCapsule {                                   // configurações do shell
                 id: settingsCap
-                interactive: !bar.dracoIslandMode
+                interactive: !bar.caprinoMode
                 icon: Config.iconConfig
                 active: Settings.open
                 onClicked: Settings.open = true
@@ -1011,7 +1011,7 @@ PanelWindow {
                         }
                         MouseArea {
                             anchors.fill: parent
-                            enabled: !bar.dracoIslandMode
+                            enabled: !bar.caprinoMode
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
                             onClicked: (mouse) => {
@@ -1032,15 +1032,15 @@ PanelWindow {
             }
         }
 
-        // ══ DracoIsland recolhida: indicadores compactos + relógio (sem interação) ══
+        // ══ Caprino recolhida: indicadores compactos + relógio (sem interação) ══
         Row {
-            id: dracoIslandStatusRow
-            anchors.right: dracoIslandClockText.left
+            id: caprinoStatusRow
+            anchors.right: caprinoClockText.left
             anchors.rightMargin: 24
             anchors.verticalCenter: parent.verticalCenter
             spacing: 10
             visible: !bar.leavingToDevil && opacity > 0.01
-            opacity: !bar.leavingToDevil && bar.dracoIslandCollapsed ? 1 : 0
+            opacity: !bar.leavingToDevil && bar.caprinoCollapsed ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Config.dracoAnim } }
 
             Row {
@@ -1081,27 +1081,27 @@ PanelWindow {
             }
         }
         Text {
-            id: dracoIslandClockText
+            id: caprinoClockText
             anchors.centerIn: parent
             z: 10
             visible: !bar.leavingToDevil && opacity > 0.01
-            opacity: !bar.leavingToDevil && bar.dracoIslandCollapsed ? 1 : 0
+            opacity: !bar.leavingToDevil && bar.caprinoCollapsed ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Config.dracoAnim } }
             text: Qt.formatDateTime(sysClock.date, Config.dracoClockFormat)
             color: Config.dracoText
             font.pixelSize: Config.dracoTextSize + 1
             font.bold: true
         }
-        // Ícones da bandeja à direita do relógio. Na DracoIsland continuam sendo
+        // Ícones da bandeja à direita do relógio. Na Caprino continuam sendo
         // comandos: esquerdo foca/ativa o app e direito abre o menu do SNI.
         Row {
-            id: dracoIslandTrayRow
-            anchors.left: dracoIslandClockText.right
+            id: caprinoTrayRow
+            anchors.left: caprinoClockText.right
             anchors.leftMargin: 24
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8
             visible: !bar.leavingToDevil && opacity > 0.01 && SystemTray.items.values.length > 0
-            opacity: !bar.leavingToDevil && bar.dracoIslandCollapsed ? 1 : 0
+            opacity: !bar.leavingToDevil && bar.caprinoCollapsed ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Config.dracoAnim } }
 
             Text {
@@ -1115,13 +1115,13 @@ PanelWindow {
             Repeater {
                 model: SystemTray.items
                 delegate: Item {
-                    id: dracoIslandTrayCell
+                    id: caprinoTrayCell
                     required property var modelData
                     width: Config.dracoIconSize + 4
                     height: Config.dracoCapsuleH
 
                     Image {
-                        id: dracoIslandTrayImage
+                        id: caprinoTrayImage
                         visible: status === Image.Ready
                         anchors.centerIn: parent
                         source: parent.modelData.icon
@@ -1133,7 +1133,7 @@ PanelWindow {
                         smooth: true
                     }
                     Text {
-                        visible: dracoIslandTrayImage.status !== Image.Ready
+                        visible: caprinoTrayImage.status !== Image.Ready
                         anchors.centerIn: parent
                         text: (parent.modelData.title || parent.modelData.id || "?").charAt(0).toUpperCase()
                         font.pixelSize: Config.dracoIconSize
@@ -1142,7 +1142,7 @@ PanelWindow {
                     }
                     MouseArea {
                         anchors.fill: parent
-                        enabled: bar.dracoIslandCollapsed
+                        enabled: bar.caprinoCollapsed
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
                         onClicked: (mouse) => {
@@ -1150,11 +1150,11 @@ PanelWindow {
                                 if (trayMenu.visible || trayMenu.pendingOpen) {
                                     trayMenu.close()
                                 } else {
-                                    bar.openTrayMenu(dracoIslandTrayCell.modelData,
-                                                     dracoIslandTrayCell)
+                                    bar.openTrayMenu(caprinoTrayCell.modelData,
+                                                     caprinoTrayCell)
                                 }
                             } else if (bar.niri) {
-                                bar.niri.focusTrayApp(dracoIslandTrayCell.modelData)
+                                bar.niri.focusTrayApp(caprinoTrayCell.modelData)
                             }
                         }
                     }
@@ -1164,17 +1164,17 @@ PanelWindow {
         // Os vãos laterais exibem o visualizador CAVA, mantendo RAM/CPU, relógio e tray
         // no centro da ilha.
         DracoCava {
-            id: dracoIslandCavaLeft
+            id: caprinoCavaLeft
             visible: !bar.leavingToDevil && opacity > 0.01
             interactive: true
-            opacity: panel.dracoIslandCavaActive && !bar.leavingToDevil ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
-            levels: panel.dracoIslandCavaActive && !bar.leavingToDevil ? bar.levels : []
+            opacity: panel.caprinoCavaActive && !bar.leavingToDevil ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Config.caprinoAnim; easing.type: Easing.InOutCubic } }
+            levels: panel.caprinoCavaActive && !bar.leavingToDevil ? bar.levels : []
             segment: "left"
             z: 5
             anchors {
                 left: parent.left
-                right: dracoIslandStatusRow.left
+                right: caprinoStatusRow.left
                 leftMargin: Config.dracoPad
                 rightMargin: 8
                 verticalCenter: parent.verticalCenter
@@ -1183,16 +1183,16 @@ PanelWindow {
             onClicked: bar.toggleYtmPopup()
         }
         DracoCava {
-            id: dracoIslandCavaRight
+            id: caprinoCavaRight
             visible: !bar.leavingToDevil && opacity > 0.01
             interactive: true
-            opacity: panel.dracoIslandCavaActive && !bar.leavingToDevil ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Config.dracoIslandAnim; easing.type: Easing.InOutCubic } }
-            levels: panel.dracoIslandCavaActive && !bar.leavingToDevil ? bar.levels : []
+            opacity: panel.caprinoCavaActive && !bar.leavingToDevil ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Config.caprinoAnim; easing.type: Easing.InOutCubic } }
+            levels: panel.caprinoCavaActive && !bar.leavingToDevil ? bar.levels : []
             segment: "right"
             z: 5
             anchors {
-                left: dracoIslandTrayRow.right
+                left: caprinoTrayRow.right
                 right: parent.right
                 leftMargin: 8
                 rightMargin: Config.dracoPad
@@ -1202,23 +1202,23 @@ PanelWindow {
             onClicked: bar.toggleYtmPopup()
         }
 
-        // ══ Menu do lançador embutido (direito na DracoIsland / botão do lançador) ══
-        // O corpo da DracoIsland cresce até o tamanho do menu; o painel em si fica transparente
+        // ══ Menu do lançador embutido (direito na Caprino / botão do lançador) ══
+        // O corpo da Caprino cresce até o tamanho do menu; o painel em si fica transparente
         // (fundo/borda/raio vêm do bodyRect) e o conteúdo só surge no fim da expansão.
         LauncherMenu {
-            id: dracoIslandMenu
+            id: caprinoMenu
             anchors.fill: parent
             z: 20
             // escondido quando fechado: o MouseArea do painel engoliria o clique na
             // cápsula; durante o morph de fechamento continua visível p/ o fade do conteúdo
             visible: !bar.leavingToDevil
-                && (bar.dracoIslandMenuOpen || bar.dracoIslandMenuMorphing)
+                && (bar.caprinoMenuOpen || bar.caprinoMenuMorphing)
             embedded: true
-            compactHeight: true   // 62,5% da altura natural; largura em Config.dracoIslandMenu*
-            active: bar.dracoIslandMenuOpen
-            reveal: bar.dracoIslandMenuContentReveal ? 1 : 0
-            onNotesFullChanged: bar.dracoIslandMenuNotesFull = notesFull
-            Component.onCompleted: bar.dracoIslandMenuNotesFull = notesFull
+            compactHeight: true   // 62,5% da altura natural; largura em Config.caprinoMenu*
+            active: bar.caprinoMenuOpen
+            reveal: bar.caprinoMenuContentReveal ? 1 : 0
+            onNotesFullChanged: bar.caprinoMenuNotesFull = notesFull
+            Component.onCompleted: bar.caprinoMenuNotesFull = notesFull
         }
     }
 }

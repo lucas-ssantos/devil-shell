@@ -8,8 +8,8 @@ import "root:/"           // Config
 // Painel do lançador próprio — reutilizável. É usado de dois jeitos:
 //   • embedded: false → janela própria (windows/LauncherWindow.qml): desenha o
 //     fundo escurecido + o cartão central e anima com `reveal` (0↔1);
-//   • embedded: true  → dentro da DracoIsland da Draco Bar: o cartão é o próprio corpo
-//     da DracoIsland (fundo/borda/raio vêm de lá) e só o conteúdo aparece com `reveal`.
+//   • embedded: true  → dentro da Caprino da Draco Bar: o cartão é o próprio corpo
+//     da Caprino (fundo/borda/raio vêm de lá) e só o conteúdo aparece com `reveal`.
 // A lógica de busca/lista/modos é a mesma nos dois casos.
 // O MODO é derivado do texto digitado:
 //   (vazio/texto)  aplicativos instalados — vazio lista os MAIS USADOS primeiro
@@ -36,20 +36,20 @@ import "root:/"           // Config
 // A lógica não-visual (apps, uso, find, ps, kill, parser) vive no LauncherService.
 Item {
     id: menu
-    clip: true   // embutido: o conteúdo não vaza do corpo da DracoIsland durante a expansão
+    clip: true   // embutido: o conteúdo não vaza do corpo da Caprino durante a expansão
 
-    // ── Embutido (DracoIsland) × janela própria ────────────────
+    // ── Embutido (Caprino) × janela própria ────────────────
     property bool embedded: false
     // 0↔1: na janela própria esmaece/zooma o cartão inteiro; embutido esmaece
-    // só o conteúdo (o corpo da DracoIsland já está visível e animando).
+    // só o conteúdo (o corpo da Caprino já está visível e animando).
     property real reveal: 1
-    // instância que realmente está em uso (a DracoIsland dona do monitor ou a janela
+    // instância que realmente está em uso (a Caprino dona do monitor ou a janela
     // no modo barra) — as outras instâncias ignoram a abertura/fechamento
     property bool active: true
     property bool handledOpen: false
-    // altura natural do painel (usada pela DracoIsland p/ crescer até o tamanho do menu)
+    // altura natural do painel (usada pela Caprino p/ crescer até o tamanho do menu)
     readonly property real contentHeight: col.height + 24
-    // DracoIsland: menu com 62,5% da altura natural (50% + 25%, calculada com a lista cheia); a
+    // Caprino: menu com 62,5% da altura natural (50% + 25%, calculada com a lista cheia); a
     // janela própria não tem teto. Ver effectiveMaxContentHeight/listMaxHeight.
     property bool compactHeight: false
     property var trayTarget: null
@@ -125,7 +125,7 @@ Item {
     readonly property real listMaxHeight: effectiveMaxContentHeight > 0
         ? Math.max(32, effectiveMaxContentHeight - 24 - chromeHeight)
         : Config.launcherListMaxH
-    // largura preferida da janela própria (a DracoIsland usa Config.dracoIslandMenu*)
+    // largura preferida da janela própria (a Caprino usa Config.caprinoMenu*)
     readonly property real preferredWidth: notesFull ? Config.launcherNotesW
         : LauncherService.panel === "calendar"
           ? 7 * Config.calendarCellSize + 2 * Config.trayMenuPad + 24
@@ -743,7 +743,7 @@ Item {
         if (handledOpen) finishClose()
         handledOpen = false
     }
-    // A DracoIsland dona do monitor pode ser definida DEPOIS de `open` virar true (IPC
+    // A Caprino dona do monitor pode ser definida DEPOIS de `open` virar true (IPC
     // sem tela): quando `active` liga com o menu já aberto, faz o reset agora.
     onActiveChanged: {
         if (active && isOpen && !handledOpen) {
@@ -831,7 +831,7 @@ Item {
     }
 
     // fundo escurecido (clicar fora fecha) — só na janela própria; esmaece junto
-    // com o reveal. Embutido na DracoIsland, o corpo dela já é o cartão.
+    // com o reveal. Embutido na Caprino, o corpo dela já é o cartão.
     Rectangle {
         anchors.fill: parent
         visible: !menu.embedded
@@ -840,10 +840,10 @@ Item {
         MouseArea { anchors.fill: parent; onClicked: LauncherService.hide() }
     }
 
-    // ── Painel central (janela) / conteúdo da DracoIsland (embutido) ──
+    // ── Painel central (janela) / conteúdo da Caprino (embutido) ──
     Rectangle {
         id: panel
-        // embutido: preenche o corpo da DracoIsland (que anima a largura/altura);
+        // embutido: preenche o corpo da Caprino (que anima a largura/altura);
         // janela: centralizado, descendo de leve (+fade+zoom)
         x: menu.embedded ? 0 : Math.round((parent.width - width) / 2)
         y: menu.embedded ? 0 : Math.max(24, parent.height * Config.launcherYFactor) - 14 * (1 - menu.reveal)
@@ -873,7 +873,7 @@ Item {
             x: 12; y: 12
             width: panel.width - 24
             spacing: 8
-            // embutido: o conteúdo surge só no fim da expansão da DracoIsland (o corpo
+            // embutido: o conteúdo surge só no fim da expansão da Caprino (o corpo
             // cresce primeiro); na janela o fade é do cartão inteiro
             opacity: menu.embedded ? menu.reveal : 1
             Behavior on opacity { NumberAnimation { duration: Config.dracoAnim; easing.type: Easing.OutCubic } }
@@ -1599,7 +1599,7 @@ Item {
                     anchors.top: edHeader.bottom
                     anchors.topMargin: 8
                     width: parent.width
-                    // DracoIsland: encolhe a área de edição p/ o menu caber no teto (metade)
+                    // Caprino: encolhe a área de edição p/ o menu caber no teto (metade)
                     height: menu.effectiveMaxContentHeight > 0
                         ? Math.max(80, menu.effectiveMaxContentHeight - 24
                                    - (edHeader.height + 8 + 8 + edHint.height))
@@ -1771,7 +1771,7 @@ Item {
                     id: rvFrame
                     anchors.top: rvSub.bottom; anchors.topMargin: 8
                     width: parent.width
-                    // DracoIsland: mesma ideia do editor — a prévia encolhe p/ caber no teto
+                    // Caprino: mesma ideia do editor — a prévia encolhe p/ caber no teto
                     height: menu.effectiveMaxContentHeight > 0
                         ? Math.max(24, menu.effectiveMaxContentHeight - 24
                                    - (rvHead.height + 6 + rvSub.height + 8 + 10 + rvBtns.height))

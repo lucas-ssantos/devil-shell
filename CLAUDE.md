@@ -11,7 +11,7 @@ inferior de cada monitor com uma **escadaria de cristais** fincados no chão dos
 cristal ergue só ele —, mostra os workspaces como pontos dentro da bola e tem um visualizador
 de áudio **CAVA** ao fundo. Toda a configuração é hot-reloaded pelo Quickshell ao salvar.
 Esse é o modo **Devil**; há também o modo **Draco** (`Mod+Ctrl+Return` alterna), em que bola,
-cristais e cápsulas somem e entra a **Draco Bar** no topo — por padrão uma **DracoIsland** (cápsula pequena
+cristais e cápsulas somem e entra a **Draco Bar** no topo — por padrão uma **Caprino** (cápsula pequena
 no topo-centro, com só o relógio, que expande no lugar ao ser clicada) ou uma **barra** fixa
 (~80% da largura, translúcida e com sombra; estilo Noctalia) — ver "Modos Devil × Draco" abaixo.
 
@@ -121,7 +121,7 @@ capsules/draco/       DracoCapsule (widget "chapado" dos chips da DracoBar)
 popups/               popups flutuantes COMPARTILHADOS (TopCapsules no Devil, DracoBar no
                       Draco): CalendarPopup, TempPopup, RamPopup, YouTubeMusicPopup
 menus/                menus COMPARTILHADOS: TrayMenu, AudioDevices (clique-direito) e
-                      LauncherMenu (painel do lançador, janela própria ou embutido na DracoIsland)
+                      LauncherMenu (painel do lançador, janela própria ou embutido na Caprino)
 fields/               SettingsField (uma linha editável da SettingsWindow)
 ```
 
@@ -178,11 +178,11 @@ Ao **mover** um arquivo entre pastas, reveja os imports dele E de quem o usa.
    [PolkitWindow.qml](windows/PolkitWindow.qml) (diálogo de autenticação, dispara sozinha —
    ver [PolkitService.qml](services/PolkitService.qml)), a
    [SettingsWindow.qml](windows/SettingsWindow.qml) (overlay modal de configurações) e a
-   [LauncherWindow.qml](windows/LauncherWindow.qml) (lançador próprio, só fora do modo DracoIsland — na
-   DracoIsland o painel é o [LauncherMenu.qml](menus/LauncherMenu.qml) embutido na DracoBar).
+   [LauncherWindow.qml](windows/LauncherWindow.qml) (lançador próprio, só fora do modo Caprino — na
+   Caprino o painel é o [LauncherMenu.qml](menus/LauncherMenu.qml) embutido na DracoBar).
 
 ### Modos Devil × Draco (`Mod+Ctrl+Return`)
-`Config.shellMode` (`"devil"` | `"draco"` | `"dracoIsland"`, persistido no Settings como `shellMode`) e o atalho
+`Config.shellMode` (`"devil"` | `"draco"` | `"caprino"`, persistido no Settings como `shellMode`) e o atalho
 `Config.isDraco`. [ModeService.qml](services/ModeService.qml) (singleton, `ModeService.init()` no
 `shell.qml`) faz `toggle()/setMode()` via `Settings.set` e expõe o IPC **`mode`**:
 `qs ipc call mode toggle|devil|draco|current`. O keybind do niri é
@@ -212,33 +212,33 @@ shell / Barra Draco" da SettingsWindow também troca.
   baixo `dracoRadius`, fundo translúcido (`dracoBgOpacity`) e SOMBRA difusa desenhada num `Canvas`
   (`dracoShadow*`; a própria forma é recortada com `destination-out` p/ a sombra não escurecer o fundo
   translúcido por baixo). A `mask` cobre só a barra (laterais e faixa da sombra são click-through) e
-  acompanha a largura animada da DracoIsland. `exclusionMode: Normal` +
+  acompanha a largura animada da Caprino. `exclusionMode: Normal` +
   `exclusiveZone: topInset + barH + dracoGap`; o niri ainda aplica os `gaps` dele entre a barra e as
   janelas (`dracoGap` padrão 0).
-- **Dois formatos (`Config.dracoStyle`):** `"dracoIsland"` (padrão) ou `"bar"`, persistido em
-  `dracoStyle` e editável em "Formato da Draco Bar" na SettingsWindow. No modo DracoIsland
-  (`Config.isDracoIsland`) a DracoBar nasce recolhida (`dracoIslandExpanded = false`) e só o `Text` do
-  relógio fica visível. **Esquerdo** abre o menu do lançador embutido (`dracoIslandMenuOpen`, ver
+- **Dois formatos (`Config.dracoStyle`):** `"caprino"` (padrão) ou `"bar"`, persistido em
+  `dracoStyle` e editável em "Formato da Draco Bar" na SettingsWindow. No modo Caprino
+  (`Config.isCaprino`) a DracoBar nasce recolhida (`caprinoExpanded = false`) e só o `Text` do
+  relógio fica visível. **Esquerdo** abre o menu do lançador embutido (`caprinoMenuOpen`, ver
   [LauncherMenu.qml](menus/LauncherMenu.qml)); **direito** abre a barra inteira
-  (`dracoIslandExpanded = true`), que revela os três chips e o CAVA por `contentReveal` quando a largura
+  (`caprinoExpanded = true`), que revela os três chips e o CAVA por `contentReveal` quando a largura
   animada passa de ~85% da barra final (evita conteúdo transbordando durante a expansão). No menu a
-  largura vai de `dracoIslandW`/relógio até `Config.dracoIslandMenuW` (ou
-  `dracoIslandMenuNotesW` no editor de notas) e a altura cresce até
+  largura vai de `caprinoW`/relógio até `Config.caprinoMenuW` (ou
+  `caprinoMenuNotesW` no editor de notas) e a altura cresce até
   `LauncherMenu.effectiveMaxContentHeight` — **metade** da altura natural com a lista cheia — via
   `State`/`Transition`; a lista e o editor de notas encolhem para caber nesse teto
   (`LauncherMenu.compactHeight`). Os cantos viram pílula recolhida / `dracoRadius` na barra / raio
-  do lançador no menu, animados por `dracoIslandAnim`. No formato DracoIsland a barra flutua
-  `dracoIslandMarginTop` (8) do topo, inclusive aberta; no formato barra vale `dracoMarginTop`
+  do lançador no menu, animados por `caprinoAnim`. No formato Caprino a barra flutua
+  `caprinoMarginTop` (8) do topo, inclusive aberta; no formato barra vale `dracoMarginTop`
   (0 = colada; > 0 arredonda também em cima).
-  Clicar FORA ou ESC fecha o menu/popup aberto e, sem nada aberto, recolhe a DracoIsland. A surface só
-  cresce até a tela toda (`captureOutside`) DEPOIS que a animação termina (`dracoIslandSettled`) p/ não
+  Clicar FORA ou ESC fecha o menu/popup aberto e, sem nada aberto, recolhe a Caprino. A surface só
+  cresce até a tela toda (`captureOutside`) DEPOIS que a animação termina (`caprinoSettled`) p/ não
   compositar uma surface de tela cheia durante a animação; durante o morph do menu ela já fica cheia
-  (`dracoIslandMenuMorphing`) p/ a lista não ser cortada. Durante a animação o fundo é um `Rectangle`
-  (raios por canto) e o Canvas da sombra fica oculto (`dracoIslandAnimating`): repintar o `shadowBlur` a
+  (`caprinoMenuMorphing`) p/ a lista não ser cortada. Durante a animação o fundo é um `Rectangle`
+  (raios por canto) e o Canvas da sombra fica oculto (`caprinoAnimating`): repintar o `shadowBlur` a
   cada frame era o que travava a expansão; a sombra volta no tamanho final. O teclado fica em
-  `WlrKeyboardFocus.OnDemand` no modo DracoIsland (o clique que abre entrega o foco) e em `Exclusive` com o
+  `WlrKeyboardFocus.OnDemand` no modo Caprino (o clique que abre entrega o foco) e em `Exclusive` com o
   menu aberto; ao recolher, um pulso em `None` solta o teclado de volta pro app. O conteúdo do menu
-  só aparece no fim do morph (`dracoIslandMenuContentReveal`, um Timer), seja crescendo da cápsula, seja
+  só aparece no fim do morph (`caprinoMenuContentReveal`, um Timer), seja crescendo da cápsula, seja
   encolhendo da barra inteira. Trocar de formato ou sair/entrar no draco sempre volta a recolher. O
   resto do conteúdo e dos popups é idêntico nos dois formatos.
   Widgets "chapados" ([DracoCapsule.qml](capsules/draco/DracoCapsule.qml) só ganha
@@ -251,16 +251,16 @@ shell / Barra Draco" da SettingsWindow também troca.
   `/calendario`, `/audio` (escolha entre entrada/microfone e saída/fone), `/record` e
   `/musica`. A DracoCapsule
   mantém os sinais clicked/rightClicked/wheel para compatibilidade, mas a interação fica desativada
-  por padrão. O fundo da DracoIsland continua aceitando clique esquerdo para abrir o launcher e direito para
+  por padrão. O fundo da Caprino continua aceitando clique esquerdo para abrir o launcher e direito para
   expandir a barra.
 - Os popups são REUTILIZADOS: `CalendarPopup/TempPopup/RamPopup` ganharam `floating: true` (cartão solto
   abaixo da barra com `dracoPopupGap`, 4 cantos `dracoRadius`, borda, fundo `dracoBg`) e
   `TrayMenu/AudioDevices` ganharam `below: true` (abrem ABAIXO do ponto em vez de acima). O anchor
   fica alguns px fora da surface da barra (o gap) e o niri posiciona normalmente.
-  Com popup aberto ou DracoIsland expandida a DracoBar cresce a surface até a tela inteira
+  Com popup aberto ou Caprino expandida a DracoBar cresce a surface até a tela inteira
   (`implicitHeight`/`mask`) e fecha todos por um MouseArea de fundo (clique fora) ou pelo item
   focado no ESC — o niri não dispensa sozinho xdg_popup de layer-shell, então o `grabFocus` dos
-  PopupWindow não basta. Com popup o teclado fica `Exclusive`; na DracoIsland aberta, `OnDemand`.
+  PopupWindow não basta. Com popup o teclado fica `Exclusive`; na Caprino aberta, `OnDemand`.
 - **Popup do YouTube Music (`YouTubeMusicPopup`):** aberto pelo clique na onda do CAVA, controla a aba do
   YTM no **Helium**. Há duas camadas:
   1. **Ponte local (preferida):** [YtmBridgeService.qml](services/YtmBridgeService.qml) sobe
@@ -288,14 +288,14 @@ shell / Barra Draco" da SettingsWindow também troca.
   janelas do SHELL quanto as janelas do NIRI seguem o mesmo raio da barra.
   - Shell: `Config.windowRadius(own)` — no draco devolve `dracoRadius`, no devil devolve o
     raio próprio do componente (`own`) — usado no painel do
-    [LauncherMenu.qml](menus/LauncherMenu.qml) (painel do lançador, compartilhado com a DracoIsland), da
+    [LauncherMenu.qml](menus/LauncherMenu.qml) (painel do lançador, compartilhado com a Caprino), da
     [SettingsWindow.qml](windows/SettingsWindow.qml) (`settingsRadius`, novo — antes era um
     `16` fixo), do [NotificationWindow.qml](windows/NotificationWindow.qml), do
     [PolkitWindow.qml](windows/PolkitWindow.qml) e dos menus
     [TrayMenu.qml](menus/TrayMenu.qml)/[AudioDevices.qml](menus/AudioDevices.qml) (usados também no
     modo devil, pelos cristais — aí ficam com `trayMenuRadius`). `CalendarPopup`/`TempPopup`/
     `RamPopup` já resolviam isso sozinhos via `floating` (ver bullet acima).
-  - Niri: `ThemeExport.niriContent()` acrescenta, SÓ com `Config.isDraco && Config.dracoRoundNiri`
+  - Niri: `ThemeExport.niriContent()` acrescenta, nos modos Draco/Caprino com `Config.dracoRoundNiri`
     (toggle na SettingsWindow, "on" por padrão), um `window-rule` sem `match` (vale p/ todas as
     janelas) no `devil-shell/theme.kdl` com `geometry-corner-radius <dracoRadius>` +
     `clip-to-geometry true` (o 2º é o que de fato corta o CONTEÚDO da janela no formato
@@ -303,7 +303,7 @@ shell / Barra Draco" da SettingsWindow também troca.
     `ThemeExport.exportNiri()`, uma função DELIBERADAMENTE mais leve que `exportAll()` (só
     reescreve o theme.kdl + `niri msg action load-config-file`, sem tocar kitty/vesktop/gtk nem
     reiniciar os portais) — é ela (via `Connections { target: Config }`, debounced) que reage a
-    toda troca devil↔draco e a mudanças em `dracoRadius`/`dracoRoundNiri`, e também roda uma vez
+    toda troca de modo e a mudanças em `dracoRadius`/`dracoRoundNiri`, e também roda uma vez
     no boot/reload (`ThemeExport.init()`). Fullscreen ignora isso sozinho (o niri zera o raio
     nessa transição, ver `src/layout/tile.rs`).
 - [NiriService.qml](services/NiriService.qml) agora guarda `title`/`appId`/`focused` por janela,
@@ -396,12 +396,12 @@ init — `Settings` não toca `Theme`/`ThemeExport` na construção, só em time
 ### Lançador próprio (cristal "Lançador" / Mod+D)
 [LauncherService.qml](services/LauncherService.qml) tem a lógica (não-visual);
 [menus/LauncherMenu.qml](menus/LauncherMenu.qml) é a view reutilizável (busca/lista/modos),
-usada de dois jeitos: `embedded: true` dentro da DracoIsland da DracoBar (o corpo da DracoIsland é o cartão,
+usada de dois jeitos: `embedded: true` dentro da Caprino da DracoBar (o corpo da Caprino é o cartão,
 `compactHeight: true` limita a altura à metade da natural e a largura vem de
-`Config.dracoIslandMenuW`/`dracoIslandMenuNotesW`, 62,5% do painel padrão) e
+`Config.caprinoMenuW`/`caprinoMenuNotesW`, 62,5% do painel padrão) e
 `embedded: false` na [LauncherWindow.qml](windows/LauncherWindow.qml), um `PanelWindow` fino
-(overlay no monitor focado, mesmo padrão da SettingsWindow) que fica DESATIVADO no modo DracoIsland
-(`enabledLauncher = !Config.isDracoIsland`). Abertura é por `LauncherService.open`
+(overlay no monitor focado, mesmo padrão da SettingsWindow) que fica DESATIVADO no modo Caprino
+(`enabledLauncher = !Config.isCaprino`). Abertura é por `LauncherService.open`
 + `openScreenName` (output que pediu o menu): a janela usa `openScreenName` para escolher a tela, e
 a barra do monitor focado reivindica um nome vazio (IPC/atalho sem tela) via `isFocusedMonitor`.
 `show(screenName)`/`toggle(screenName)` são screen-aware; `toggle` no mesmo monitor fecha, em outro

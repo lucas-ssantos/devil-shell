@@ -110,7 +110,7 @@ PanelWindow {
     }
     onHoverOpenChanged: if (!hoverOpen) dismissed = false
 
-    // ── Transição de modo (Devil ↔ Draco/DracoIsland) ──────────
+    // ── Transição de modo (Devil ↔ Draco/Caprino) ──────────
     // Ao sair do Devil, fecha menus e afunda tudo no chão (cristais de fora p/ dentro, bola por último;
     // ver Crystal.sinkOffset e ballSinkOffset) e a janela é escondida ao fim. Devil volta -> espera
     // a barra Draco recolher (dracoSlideMs), reaparece e tudo EMERGE (bola primeiro, cristais de
