@@ -93,26 +93,9 @@ PanelWindow {
                 { key: "shellMode", label: "Modo (Devil, Draco ou DracoIsland)", ftype: "select", options: ["devil", "draco", "dracoIsland"] }
             ]},
             { name: "Posicionamento", fields: [
-                { key: "dracoBarH", label: "Altura da barra", ftype: "real" },
-                { key: "dracoWidthFrac", label: "Largura (fração da tela, 0–1)", ftype: "real" },
-                { key: "dracoMarginTop", label: "Folga do topo (barra)", ftype: "real" },
-                { key: "dracoIslandMarginTop", label: "Folga do topo (DracoIsland)", ftype: "real" },
-                { key: "dracoIslandW", label: "Largura da DracoIsland (mín.)", ftype: "real" },
                 { key: "dracoIslandOverlay", label: "DracoIsland sobre as janelas", ftype: "bool" },
-                { key: "dracoGap", label: "Folga extra barra→janelas", ftype: "real" },
-                { key: "dracoRadius", label: "Raio dos cantos de baixo", ftype: "real" },
                 { key: "dracoRoundNiri", label: "Arredondar também as janelas do niri", ftype: "bool" },
-                { key: "dracoPad", label: "Recuo interno", ftype: "real" },
-                { key: "dracoSpacing", label: "Espaço entre widgets", ftype: "real" },
-                { key: "dracoChipRadius", label: "Raio dos chips", ftype: "real" },
-                { key: "dracoChipPad", label: "Recuo dos chips", ftype: "real" },
-                { key: "dracoCapsuleH", label: "Altura dos widgets", ftype: "real" },
-                { key: "dracoCapsulePad", label: "Recuo dos widgets", ftype: "real" },
-                { key: "dracoIconSize", label: "Ícone", ftype: "int" },
-                { key: "dracoTextSize", label: "Texto", ftype: "int" },
-                { key: "dracoTitleMaxW", label: "Largura máx do título", ftype: "real" },
                 { key: "dracoWsMin", label: "Mínimo de workspaces", ftype: "int" },
-                { key: "dracoPopupGap", label: "Folga barra→popups", ftype: "real" }
             ]},
             { name: "Comportamento", fields: [
                 { key: "dracoClockFormat", label: "Formato do relógio", ftype: "string" }
@@ -122,10 +105,7 @@ PanelWindow {
                 { key: "dracoBgOpacity", label: "Opacidade do fundo (0–1)", ftype: "real" },
                 { key: "dracoShadow", label: "Sombra", ftype: "color" },
                 { key: "dracoShadowOpacity", label: "Força da sombra (0–1)", ftype: "real" },
-                { key: "dracoShadowBlur", label: "Desfoque da sombra (px)", ftype: "real" },
-                { key: "dracoShadowOffsetY", label: "Deslocamento da sombra (px)", ftype: "real" },
                 { key: "dracoBorder", label: "Borda", ftype: "color" },
-                { key: "dracoBorderW", label: "Espessura da borda (0 = sem)", ftype: "real" },
                 { key: "dracoCapsuleBg", label: "Chips (grupos)", ftype: "color" },
                 { key: "dracoChipOpacity", label: "Opacidade dos chips (0–1)", ftype: "real" },
                 { key: "dracoCapsuleHover", label: "Widget (hover/ativo)", ftype: "color" },
@@ -143,14 +123,6 @@ PanelWindow {
             ]}
         ]},
         { title: "Geral (janela e barra)", subs: [
-            { name: "Posicionamento", fields: [
-                { key: "shellHeight", label: "Altura do shell", ftype: "int" },
-                { key: "settingsRadius", label: "Raio da janela de configurações", ftype: "real" },
-                { key: "barHeight", label: "Altura da barra", ftype: "int" },
-                { key: "gothicR", label: "Cantos góticos", ftype: "real" },
-                { key: "hitMargin", label: "Folga do hit-test", ftype: "real" },
-                { key: "menuMargin", label: "Folga da máscara", ftype: "real" }
-            ]},
             { name: "Cores", fields: [
                 { key: "accent", label: "Acento", ftype: "color" }
             ]},
@@ -160,22 +132,8 @@ PanelWindow {
             ]}
         ]},
         { title: "Bola", subs: [
-            { name: "Posicionamento", fields: [
-                { key: "ballRadius", label: "Raio da bola", ftype: "real" },
-                { key: "ballPeek", label: "Fatia visível", ftype: "real" },
-                { key: "ballSigilFactor", label: "Raio do sigilo", ftype: "real" },
-                { key: "ballNumberSize", label: "Nº na bola", ftype: "int" }
-            ]},
             { name: "Anel de workspaces", fields: [
-                { key: "dotRingFactor", label: "Raio do anel", ftype: "real" },
-                { key: "dotArcW", label: "Espessura do arco", ftype: "real" },
-                { key: "dotArcActiveW", label: "Arco ativo", ftype: "real" },
-                { key: "dotArcGapDeg", label: "Vão entre arcos (°)", ftype: "real" },
-                { key: "dotArcGapClosedDeg", label: "Vão recolhida (°)", ftype: "real" },
-                { key: "dotClosedScale", label: "Escala arcos recolhida", ftype: "real" },
-                { key: "dotOpenScale", label: "Escala arcos aberta", ftype: "real" },
                 { key: "dotMinCount", label: "Mínimo de workspaces", ftype: "int" },
-                { key: "dotHitR", label: "Clique do anel", ftype: "real" }
             ]},
             { name: "Cores", fields: [
                 { key: "ball", label: "Bola", ftype: "color" },
@@ -192,24 +150,9 @@ PanelWindow {
             ]}
         ]},
         { title: "Cristais", subs: [
-            { name: "Posicionamento", fields: [
-                { key: "crystalW", label: "Largura", ftype: "real" },
-                { key: "crystalMaxH", label: "Altura junto à bola", ftype: "real" },
-                { key: "crystalStepH", label: "Degrau de altura", ftype: "real" },
-                { key: "crystalMinH", label: "Altura mínima", ftype: "real" },
-                { key: "crystalGap", label: "Folga bola→cristal", ftype: "real" },
-                { key: "crystalSpacing", label: "Folga entre cristais", ftype: "real" },
-                { key: "crystalPeek", label: "Fatia visível (fechado)", ftype: "real" },
-                { key: "crystalHoverScale", label: "Escala hover", ftype: "real" },
-                { key: "crystalIconSize", label: "Tamanho do ícone", ftype: "int" },
-                { key: "layoutMenuW", label: "Largura menu energia", ftype: "real" }
-            ]},
             { name: "Aparência", fields: [
-                { key: "crystalCoreFactor", label: "Núcleo do cristal", ftype: "real" },
                 { key: "crystalEdgeDarken", label: "Escurecer borda", ftype: "real" },
                 { key: "crystalEngraveOpacity", label: "Opacidade entalhes", ftype: "real" },
-                { key: "crystalEngraveWidth", label: "Espessura entalhes", ftype: "real" },
-                { key: "crystalGlowBlur", label: "Raio do glow", ftype: "real" },
                 { key: "crystalGlowRest", label: "Glow em repouso (0–1)", ftype: "real" },
                 { key: "crystalPulseMin", label: "Piso do pulso (0–1)", ftype: "real" }
             ]},
@@ -229,15 +172,8 @@ PanelWindow {
             ]}
         ]},
         { title: "CAVA", subs: [
-            { name: "Posicionamento", fields: [
-                { key: "cavaHeight", label: "Altura do CAVA", ftype: "int" },
-                { key: "cavaMaxH", label: "Altura barras", ftype: "real" },
-                { key: "cavaRadMax", label: "Raio máx círculo", ftype: "real" },
-                { key: "cavaBarFactor", label: "Largura da barra", ftype: "real" }
-            ]},
             { name: "Comportamento", fields: [
                 { key: "cavaVisibility", label: "Mostrar com janelas", ftype: "select", options: ["adaptativo", "sempre", "vazio"] },
-                { key: "cavaCoverFrac", label: "Fração p/ ocultar", ftype: "real" }
             ]},
             { name: "Cores e opacidade", fields: [
                 { key: "cavaBarsOpacity", label: "Opacidade barras", ftype: "real" },
@@ -245,14 +181,6 @@ PanelWindow {
             ]}
         ]},
         { title: "Áudio", subs: [
-            { name: "Posicionamento", fields: [
-                { key: "audioIconSize", label: "Tamanho dos ícones", ftype: "int" },
-                { key: "audioBtnMargin", label: "Recuo dos botões", ftype: "real" },
-                { key: "audioSliderW", label: "Largura slider", ftype: "real" },
-                { key: "audioSliderH", label: "Altura slider", ftype: "real" },
-                { key: "audioDevW", label: "Largura dispositivos", ftype: "real" },
-                { key: "layoutTextSize", label: "Texto dos sliders", ftype: "int" }
-            ]},
             { name: "Volume", fields: [
                 { key: "volStep", label: "Passo do volume", ftype: "real" },
                 { key: "sinkVolMax", label: "Volume máx saída", ftype: "real" },
@@ -271,23 +199,11 @@ PanelWindow {
             ]}
         ]},
         { title: "Lançador", subs: [
-            { name: "Posicionamento", fields: [
-                { key: "launcherW", label: "Largura", ftype: "real" },
-                { key: "launcherListMaxH", label: "Altura máx da lista", ftype: "real" },
-                { key: "launcherRowH", label: "Altura da linha", ftype: "real" },
-                { key: "launcherRadius", label: "Raio", ftype: "real" },
-                { key: "launcherYFactor", label: "Posição vertical (0–1)", ftype: "real" },
-                { key: "launcherFontSize", label: "Texto", ftype: "int" },
-                { key: "launcherInputSize", label: "Texto da busca", ftype: "int" },
-                { key: "launcherIconSize", label: "Ícone", ftype: "int" }
-            ]},
             { name: "Comportamento", fields: [
                 { key: "launcherTopUsed", label: "Nº de mais usados", ftype: "int" },
                 { key: "launcherTerminal", label: "Terminal (apps de texto)", ftype: "string" },
                 { key: "launcherColorHistoryMax", label: "Histórico do color-picker (itens)", ftype: "int" },
                 { key: "launcherNotesDir", label: "Pasta das notas (/notes)", ftype: "string" },
-                { key: "launcherNotesW", label: "Largura do editor de notas", ftype: "real" },
-                { key: "launcherNotesEditorH", label: "Altura da área de edição", ftype: "real" }
             ]},
             { name: "Cores", fields: [
                 { key: "launcherBg", label: "Fundo", ftype: "color" },
@@ -298,22 +214,9 @@ PanelWindow {
             ]},
             { name: "Animações", fields: [
                 { key: "launcherAnim", label: "Abrir/fechar (ms)", ftype: "int" },
-                { key: "launcherResizeAnim", label: "Tamanho (ms)", ftype: "int" }
             ]}
         ]},
         { title: "Bandeja", subs: [
-            { name: "Posicionamento", fields: [
-                { key: "trayIconSize", label: "Ícone no cristal", ftype: "int" },
-                { key: "trayMenuW", label: "Largura do menu", ftype: "real" },
-                { key: "trayMenuRadius", label: "Raio do menu", ftype: "real" },
-                { key: "trayMenuPad", label: "Recuo do menu", ftype: "real" },
-                { key: "trayMenuRowH", label: "Altura da linha", ftype: "real" },
-                { key: "trayMenuRowRadius", label: "Raio da linha", ftype: "real" },
-                { key: "trayMenuSepH", label: "Separador", ftype: "real" },
-                { key: "trayMenuGap", label: "Folga acima", ftype: "real" },
-                { key: "trayMenuTextSize", label: "Texto", ftype: "int" },
-                { key: "trayMenuIconSize", label: "Ícone no menu", ftype: "int" }
-            ]},
             { name: "Cores", fields: [
                 { key: "trayMenuBg", label: "Fundo", ftype: "color" },
                 { key: "trayMenuBorder", label: "Borda", ftype: "color" },
@@ -326,18 +229,6 @@ PanelWindow {
             ]}
         ]},
         { title: "Notificações", subs: [
-            { name: "Posicionamento", fields: [
-                { key: "notifWidth", label: "Largura", ftype: "real" },
-                { key: "notifTopMargin", label: "Folga do topo", ftype: "real" },
-                { key: "notifSpacing", label: "Espaço entre", ftype: "real" },
-                { key: "notifPad", label: "Recuo interno", ftype: "real" },
-                { key: "notifRadius", label: "Raio", ftype: "real" },
-                { key: "notifIconSize", label: "Ícone", ftype: "real" },
-                { key: "notifAppSize", label: "Nome do app", ftype: "int" },
-                { key: "notifSummarySize", label: "Título", ftype: "int" },
-                { key: "notifBodySize", label: "Corpo", ftype: "int" },
-                { key: "notifBodyMaxLines", label: "Máx linhas", ftype: "int" }
-            ]},
             { name: "Comportamento", fields: [
                 { key: "notifTimeout", label: "Auto-dismiss (ms)", ftype: "int" }
             ]},
@@ -356,11 +247,6 @@ PanelWindow {
             ]}
         ]},
         { title: "Autenticação (polkit)", subs: [
-            { name: "Posicionamento", fields: [
-                { key: "polkitW", label: "Largura", ftype: "real" },
-                { key: "polkitRadius", label: "Raio", ftype: "real" },
-                { key: "polkitIconSize", label: "Ícone do cadeado", ftype: "int" }
-            ]},
             { name: "Cores", fields: [
                 { key: "polkitBg", label: "Fundo", ftype: "color" },
                 { key: "polkitBorder", label: "Borda", ftype: "color" },
@@ -370,15 +256,6 @@ PanelWindow {
             ]}
         ]},
         { title: "Cápsulas do topo", subs: [
-            { name: "Posicionamento", fields: [
-                { key: "capsuleW", label: "Largura", ftype: "real" },
-                { key: "capsuleH", label: "Altura", ftype: "real" },
-                { key: "capsulePeek", label: "Fatia visível", ftype: "real" },
-                { key: "capsuleEdge", label: "Margem (0–1)", ftype: "real" },
-                { key: "capsuleRadius", label: "Raio", ftype: "real" },
-                { key: "capsuleIconSize", label: "Ícone", ftype: "int" },
-                { key: "capsuleTextSize", label: "Texto", ftype: "int" }
-            ]},
             { name: "Cápsula direita (data/hora)", fields: [
                 { key: "clockCapsuleFormat", label: "Formato data/hora", ftype: "string" }
             ]},
@@ -414,16 +291,6 @@ PanelWindow {
         { title: "Sensores (CPU/GPU)", subs: [
             { name: "", fields: [
                 { key: "sensorsInterval", label: "Intervalo de leitura (ms)", ftype: "int" }
-            ]}
-        ]},
-        { title: "Calendário (popup)", subs: [
-            { name: "", fields: [
-                { key: "calendarCellSize", label: "Tamanho da célula", ftype: "real" }
-            ]}
-        ]},
-        { title: "Popup de temperatura", subs: [
-            { name: "", fields: [
-                { key: "tempPopupW", label: "Largura", ftype: "real" }
             ]}
         ]},
         { title: "Fonte e ícones (glifos)", subs: [
